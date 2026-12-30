@@ -1,0 +1,239 @@
+name: ml-tutor
+
+services:
+  # ---------------------------------------------------------------------------
+  # Public entry point — ONLY service exposed to host/public IP
+  # ---------------------------------------------------------------------------
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: ml-tutor-gateway
+    env_file:
+      - .env
+    environment:
+      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://auth:8001}
+      MOD1_SERVICE_URL: ${MOD1_SERVICE_URL:-http://mod1_multimodal:8002}
+      MOD2_SERVICE_URL: ${MOD2_SERVICE_URL:-http://mod2_transformers:8003}
+      MOD3_SERVICE_URL: ${MOD3_SERVICE_URL:-http://mod3_rag:8004}
+      MOD4_SERVICE_URL: ${MOD4_SERVICE_URL:-http://mod4_finetune:8005}
+      FRONTEND_SERVICE_URL: ${FRONTEND_SERVICE_URL:-http://frontend:3000}
+    ports:
+      - "${GATEWAY_PORT:-8000}:8000"
+    depends_on:
+      auth:
+        condition: service_healthy
+      mod1_multimodal:
+        condition: service_healthy
+      mod2_transformers:
+        condition: service_healthy
+      mod3_rag:
+        condition: service_healthy
+      mod4_finetune:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      - ml_tutor_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Core platform services (private network only)
+  # ---------------------------------------------------------------------------
+  auth:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    container_name: ml-tutor-auth
+    env_file:
+      - .env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - ml_tutor_internal
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  mod1_multimodal:
+    build:
+      context: .
+      dockerfile: services/mod1_multimodal/Dockerfile
+    container_name: ml-tutor-mod1-multimodal
+    env_file:
+      - .env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - ml_tutor_internal
+    expose:
+      - "8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  mod2_transformers:
+    build:
+      context: .
+      dockerfile: services/mod2_transformers/Dockerfile
+    container_name: ml-tutor-mod2-transformers
+    env_file:
+      - .env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - ml_tutor_internal
+    expose:
+      - "8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  mod3_rag:
+    build:
+      context: .
+      dockerfile: services/mod3_rag/Dockerfile
+    container_name: ml-tutor-mod3-rag
+    env_file:
+      - .env
+    environment:
+      CHROMA_HOST: ${CHROMA_HOST:-chromadb}
+      CHROMA_PORT: ${CHROMA_PORT:-8000}
+      FAISS_INDEX_DIR: ${FAISS_INDEX_DIR:-/data/faiss}
+    volumes:
+      - faiss_data:/data/faiss
+    depends_on:
+      chromadb:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - ml_tutor_internal
+    expose:
+      - "8004"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  mod4_finetune:
+    build:
+      context: .
+      dockerfile: services/mod4_finetune/Dockerfile
+    container_name: ml-tutor-mod4-finetune
+    env_file:
+      - .env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - ml_tutor_internal
+    expose:
+      - "8005"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8005/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ml-tutor-frontend
+    networks:
+      - ml_tutor_internal
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Data stores (private network only, persistent volumes)
+  # ---------------------------------------------------------------------------
+  mongodb:
+    image: mongo:7
+    container_name: ml-tutor-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-mltutor}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-change-me-mongo-password}
+      MONGO_INITDB_DATABASE: ${MONGO_DB_NAME:-ml_tutor}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - ml_tutor_internal
+    expose:
+      - "27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: ml-tutor-chromadb
+    environment:
+      IS_PERSISTENT: "TRUE"
+      PERSIST_DIRECTORY: ${CHROMA_PERSIST_DIR:-/chroma/chroma}
+    volumes:
+      - chroma_data:/chroma/chroma
+    networks:
+      - ml_tutor_internal
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/heartbeat')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+networks:
+  ml_tutor_internal:
+    driver: bridge
+    internal: false
+
+volumes:
+  mongo_data:
+    driver: local
+  chroma_data:
+    driver: local
+  faiss_data:
+    driver: local
