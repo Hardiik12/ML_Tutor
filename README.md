@@ -1,8 +1,15 @@
 # ML Tutor — SDP Project #42
 
-**Machine Learning Concept Tutor** — a modular, RBAC-protected microservice platform that diagnoses learner ML misconceptions across text, audio, video, and diagnostic plots, pairs a PyTorch Transformer baseline with citation-grounded RAG retrieval (ChromaDB / FAISS), and reserves fine-tuning workflows for faculty/admin users.
+**Machine Learning Concept Tutor** — a modular, RBAC-protected microservice platform that diagnoses learner ML misconceptions across text, audio, video, and diagnostic plots, pairs causal and encoder-only PyTorch Transformers with citation-grounded RAG retrieval (ChromaDB / FAISS), and reserves offline PEFT/QLoRA fine-tuning workflows for faculty/admin users.
 
-See [docs/architecture.md](docs/architecture.md) for the full system diagram, dataset/source planning notes, and the **Review-1 rubric mapping table**.
+## Architecture Diagram & Design Docs
+
+See **[docs/architecture.md](docs/architecture.md)** for:
+- Full **Mermaid system architecture diagram** (edge gateway, `ml_tutor_internal` private network, MongoDB, ChromaDB/FAISS)
+- Module 2 dataset metadata (source, licence, size, cleaning, SHA-256 fingerprint, split) and hyperparameter justifications
+- Dataset/source planning notes and the **Review-1 rubric mapping table**
+
+See **[services/mod4_finetune/MODEL_SELECTION.md](services/mod4_finetune/MODEL_SELECTION.md)** for offline open-source model selection trade-offs (size, licence, domain fit, memory, speed).
 
 ## Repository Structure
 
@@ -12,36 +19,56 @@ See [docs/architecture.md](docs/architecture.md) for the full system diagram, da
 ├── .gitignore
 ├── docker-compose.yml
 ├── docs/
-│   └── architecture.md                # Scope, Mermaid diagram, datasets, Review-1 rubric
+│   └── architecture.md                # Scope, Mermaid diagram, datasets, rubric mapping
 ├── shared/
 │   ├── contracts/mod1_schemas.py      # Pydantic v2 schemas (text, audio, video, plot)
-│   └── auth_dep/jwt_guard.py          # Shared JWT validation + RBAC (learner/faculty/admin)
+│   └── auth_dep/jwt_guard.py          # Hardened JWT validation + RBAC (401/403)
 ├── services/
-│   ├── gateway/                       # Public entry point (only exposed port) + RBAC proxy
-│   ├── auth/                          # Argon2id auth, access/refresh JWTs, demo seeding
-│   ├── mod1_multimodal/               # Module 1: validated /diagnose/text + 501 modality stubs
-│   ├── mod2_transformers/             # Module 2: baseline PyTorch Transformer config + trainer
-│   ├── mod3_rag/                      # Module 3: ingest/chunk + ChromaDB/FAISS retrieval CLI
-│   └── mod4_finetune/                 # Module 4: fine-tuning & eval scaffold (faculty/admin)
+│   ├── gateway/                       # ONLY public port; RBAC proxy, headers, /health/services
+│   ├── auth/                          # Argon2id auth, single-use refresh rotation, /auth/logout
+│   ├── mod1_multimodal/               # /diagnose/text + /diagnose/audio baselines; video/plot 501
+│   ├── mod2_transformers/             # Causal baseline + encoder-only classifier (--dry-run)
+│   ├── mod3_rag/                      # ChromaDB / FAISS / local JSON retrieval + abstentions
+│   └── mod4_finetune/                 # Offline QLoRA config, PEFT trainer, >=20 Q&A eval runner
 ├── frontend/                          # Starter UI container with /health
 └── tests/
-    ├── test_auth_gateway.py           # Auth, JWT refresh, RBAC & proxy error tests
-    └── test_review1_smoke.py          # Schema, Mod 1 text, Mod 2 config & Mod 3 RAG tests
+    ├── test_auth_gateway.py           # Auth, JWT refresh replay, logout, RBAC & proxy tests
+    ├── test_mod1_audio.py             # Audio endpoint, gaps[], 401/403/422/500 JSON tests
+    ├── test_mod2_classifier.py        # Encoder classifier config, splits, metrics & dry-run tests
+    ├── test_mod3_vector_backends.py   # ChromaDB/FAISS adapters, top_k=5 & abstention tests
+    ├── test_mod4_peft_eval.py         # Offline model config, leakage, QLoRA & eval runner tests
+    └── test_review1_smoke.py          # Shared schema & end-to-end Review-1 smoke tests
 ```
 
-## Quick Start
+## Quick Start & Scaling (`docker compose`)
 
-1. Copy `.env.example` to `.env` and replace placeholder secrets (`JWT_SECRET_KEY`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_URI`).
-2. Start the stack:
+1. Copy `.env.example` to `.env` and set strong values for `JWT_SECRET_KEY`, `MONGO_INITDB_ROOT_PASSWORD`, and `MONGO_URI`.
+   - Local dev defaults to `GATEWAY_PORT=8000` (`http://localhost:8000`).
+   - On a public host, set `GATEWAY_PORT=80` to serve directly on `http://<public-ip>` while keeping every backend service and data store private on `ml_tutor_internal`.
+2. Validate config and start detached:
    ```bash
-   docker compose up --build
+   docker compose config --quiet
+   docker compose up -d --build
+   docker compose ps
    ```
-   *(On environments with standalone Compose v2/v5, use `docker-compose up --build`.)*
-3. Only `gateway` (`http://localhost:8000`) is published to the host. All other services and data stores (`mongodb`, `chromadb`, `faiss_data` volume) run on the private `ml_tutor_internal` bridge network.
+   *(On hosts with standalone Compose v5, replace `docker compose` with `docker-compose`.)*
+3. **Scale heavy inference services independently** (`auth`, `mod1_multimodal`, `mod2_transformers`, `mod3_rag`, and `mod4_finetune` omit `container_name:` so Docker DNS load-balances replicas automatically):
+   ```bash
+   docker compose up -d --scale mod1_multimodal=2 --scale mod3_rag=2
+   docker compose up -d --scale mod2_transformers=2
+   ```
+   > **Scaling caveats:**
+   > - For multi-replica `mod3_rag`, prefer **ChromaDB** for concurrent writes; keep `faiss_data` populated by a single offline ingest job (read-only on replicas).
+   > - For multi-replica `auth`, swap the in-memory refresh-token revocation store for MongoDB/Redis so revoked `jti`s are shared across replicas.
+   > - For GPU-backed `mod2_transformers` / `mod4_finetune`, layer a Compose override file pinning GPU reservations without restarting `gateway`.
+4. Stop containers without deleting persistent volumes (`mongo_data`, `chroma_data`, `faiss_data`):
+   ```bash
+   docker compose down
+   ```
 
 ## Demo Accounts (Development Only)
 
-`services/auth` seeds the following accounts at startup when `AUTH_SEED_DEMO_USERS=true` (passwords are hashed with Argon2id):
+`services/auth` seeds the following accounts at startup when `AUTH_SEED_DEMO_USERS=true` (passwords hashed with Argon2id):
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
@@ -64,36 +91,40 @@ See [docs/architecture.md](docs/architecture.md) for the full system diagram, da
 | `/api/mod3/*` | `mod3_rag:8004` | `learner`, `faculty`, `admin` |
 | `/api/mod4/*` | `mod4_finetune:8005` | `faculty`, `admin` |
 
-## Review-1 Runnable Commands (Local Python)
+## Local Verification & Dry-Run Commands
 
 ```bash
-# Run auth/gateway + Review-1 smoke tests
+# Run full unit & smoke suite (optional torch/chromadb/faiss tests skip gracefully)
 .venv/bin/python -m pytest -v
 
-# Validate Module 2 baseline Transformer config & dataset (dry run, no GPU required)
+# Module 2: causal baseline & encoder-only classifier dry runs
 .venv/bin/python services/mod2_transformers/train_baseline.py --dry-run
+.venv/bin/python -m services.mod2_transformers.train_classifier --dry-run
 
-# Run Module 2 PyTorch training (in an environment with PyTorch installed)
-python services/mod2_transformers/train_baseline.py --config services/mod2_transformers/config.json
-
-# Ingest sample corpus and retrieve cited chunks (auto | chroma | faiss | local)
+# Module 3: ingest/chunk + top-5 grounded retrieval (auto | chroma | faiss | local)
 .venv/bin/python -m services.mod3_rag.ingest_retrieve \
   --corpus services/mod3_rag/sample_corpus \
   --backend local \
   --persist-dir data/local_rag \
   --query "How does regularization reduce overfitting?" \
-  --top-k 3
+  --top-k 5
+
+# Module 4: offline QLoRA dry-run & 24-case held-out eval runner
+.venv/bin/python -m services.mod4_finetune.train_peft --dry-run
+.venv/bin/python -m services.mod4_finetune.eval_compare --dry-run --format markdown
 ```
 
-## Review-1 Readiness Snapshot
+## Release Readiness Snapshot
 
 | Area | Status | Details |
 | :--- | :--- | :--- |
-| Docs & planning | Ready | Scope, architecture diagram, dataset plan, and rubric mapping in `docs/architecture.md` |
-| Auth & Gateway | Ready | Argon2id hashing, access/refresh JWT rotation, RBAC (`401`/`403`), JSON proxy errors |
-| Mod 1 (Multimodal) | Baseline live | Pydantic-validated `POST /diagnose/text` with JSON error handlers; audio/video/plot return `501` |
-| Mod 2 (Transformers) | Baseline ready | `config.json` + PyTorch `MLConceptTransformer` trainer with `--dry-run` validation |
-| Mod 3 (RAG) | Baseline ready | Chunking + ChromaDB / FAISS / local-JSON adapters returning `CitationRef` citations |
-| Mod 4 & Frontend | Scaffolded | `/health` containers ready; full fine-tuning & UI scheduled for Reviews 2–3 |
+| Docs & architecture | Ready | Mermaid diagram, dataset metadata, hyperparameter rationale & Review-1 rubric in `docs/architecture.md` |
+| Auth & Gateway | Hardened | Argon2id, single-use refresh rotation, logout revocation, `alg` allowlist, security headers, path-traversal guard, admin `/health/services` |
+| Mod 1 (Multimodal) | Baseline live | Pydantic-validated `POST /diagnose/text` & `POST /diagnose/audio` (`transcript`, `gaps[]`); `video`/`plot` return `501` |
+| Mod 2 (Transformers) | Ready (`--dry-run`) | Causal LM baseline + 6-class encoder-only classifier with SHA-256 fingerprint, stratified split logs & metrics |
+| Mod 3 (RAG) | Ready | Configurable chunking, ChromaDB / FAISS / local JSON backends, `top_k=5`, grounded citations & explicit abstentions |
+| Mod 4 (Fine-tuning) | Ready (`--dry-run`) | Offline Apache-2.0 candidate config, QLoRA script, leakage checks & 24-case base vs. FT eval runner |
+| Compose Infra | Ready (`config` verified) | Private `ml_tutor_internal`, gateway-only exposure, persistent volumes, `/health` on every service, scalable app replicas |
+| Frontend | Scaffolded | Minimal container serving `/health` on internal port `3000` |
 
-> Note: Set `AUTH_SEED_DEMO_USERS=false` and rotate `JWT_SECRET_KEY` before deploying outside development. Do not commit `.env`, raw datasets, vector indices, or model checkpoints.
+> **Production checklist:** Set `APP_ENV=production`, `AUTH_SEED_DEMO_USERS=false`, a 32+ char `JWT_SECRET_KEY`, and `GATEWAY_PORT=80` (or place TLS termination in front of `gateway`). Never commit `.env`, raw datasets, vector indices, model weights, or checkpoints.

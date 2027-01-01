@@ -1,8 +1,35 @@
 name: ml-tutor
 
+# =============================================================================
+# SDP Project #42 — Machine Learning Concept Tutor
+#
+# Network & exposure model:
+#   - Private bridge network: `ml_tutor_internal`
+#   - ONLY `gateway` publishes host ports (`${GATEWAY_HOST:-0.0.0.0}:${GATEWAY_PORT:-8000}:8000`).
+#     Set `GATEWAY_PORT=80` in `.env` on a public host to serve `http://<public-ip>`.
+#   - All backend services, MongoDB, ChromaDB, and frontend use `expose:` only.
+#
+# Persistent volumes:
+#   - `mongo_data`  -> MongoDB (`/data/db`)
+#   - `chroma_data` -> ChromaDB (`/chroma/chroma`)
+#   - `faiss_data`  -> FAISS index sidecars (`/data/faiss`)
+#
+# Independent scaling notes:
+#   - `auth`, `mod1_multimodal`, `mod2_transformers`, `mod3_rag`, and `mod4_finetune`
+#     intentionally omit `container_name:` so Docker Compose can scale them independently
+#     (e.g. `docker compose up -d --scale mod1_multimodal=2 --scale mod3_rag=2`).
+#   - Docker's embedded DNS round-robins service hostnames on `ml_tutor_internal`.
+#   - For multi-replica `mod3_rag`, prefer `chromadb` for concurrent writes; keep
+#     `faiss_data` populated by a single offline ingest job (read-only across replicas).
+#   - For multi-replica `auth`, replace the in-memory revocation store with MongoDB/Redis.
+#   - Heavy GPU inference/training (`mod2_transformers`, `mod4_finetune`) can be pinned
+#     to GPU nodes or scaled separately via Compose override files without restarting `gateway`.
+# =============================================================================
+
 services:
   # ---------------------------------------------------------------------------
   # Public entry point — ONLY service exposed to host/public IP
+  # Set GATEWAY_PORT=80 in .env to expose directly at http://<public-ip>
   # ---------------------------------------------------------------------------
   gateway:
     build:
@@ -19,7 +46,7 @@ services:
       MOD4_SERVICE_URL: ${MOD4_SERVICE_URL:-http://mod4_finetune:8005}
       FRONTEND_SERVICE_URL: ${FRONTEND_SERVICE_URL:-http://frontend:3000}
     ports:
-      - "${GATEWAY_PORT:-8000}:8000"
+      - "${GATEWAY_HOST:-0.0.0.0}:${GATEWAY_PORT:-8000}:8000"
     depends_on:
       auth:
         condition: service_healthy
@@ -44,13 +71,12 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
-  # Core platform services (private network only)
+  # Scalable platform & inference services (private network only — no container_name)
   # ---------------------------------------------------------------------------
   auth:
     build:
       context: .
       dockerfile: services/auth/Dockerfile
-    container_name: ml-tutor-auth
     env_file:
       - .env
     depends_on:
@@ -72,7 +98,6 @@ services:
     build:
       context: .
       dockerfile: services/mod1_multimodal/Dockerfile
-    container_name: ml-tutor-mod1-multimodal
     env_file:
       - .env
     depends_on:
@@ -94,7 +119,6 @@ services:
     build:
       context: .
       dockerfile: services/mod2_transformers/Dockerfile
-    container_name: ml-tutor-mod2-transformers
     env_file:
       - .env
     depends_on:
@@ -116,7 +140,6 @@ services:
     build:
       context: .
       dockerfile: services/mod3_rag/Dockerfile
-    container_name: ml-tutor-mod3-rag
     env_file:
       - .env
     environment:
@@ -146,7 +169,6 @@ services:
     build:
       context: .
       dockerfile: services/mod4_finetune/Dockerfile
-    container_name: ml-tutor-mod4-finetune
     env_file:
       - .env
     depends_on:
@@ -182,7 +204,7 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
-  # Data stores (private network only, persistent volumes)
+  # Stateful data stores (private network only, persistent local volumes)
   # ---------------------------------------------------------------------------
   mongodb:
     image: mongo:7
@@ -198,7 +220,7 @@ services:
     expose:
       - "27017"
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
       interval: 30s
       timeout: 5s
       retries: 5
