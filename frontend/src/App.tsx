@@ -139,6 +139,9 @@ function App() {
   const [selectedModule, setSelectedModule] = useState<number | null>(null)
   const [progress, setProgress] = useState<ProgressSummary | null>(null)
   const [activityOpen, setActivityOpen] = useState(false)
+  const [learnerId, setLearnerId] = useState('usr-learner-001')
+  const [learnerProgress, setLearnerProgress] = useState<ProgressSummary | null>(null)
+  const [learnerProgressError, setLearnerProgressError] = useState('')
   const [apiError, setApiError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -380,6 +383,39 @@ function App() {
       void recordProgress('mod3', 'rag_qa')
     } catch {
       setApiError('Request to /api/mod3/answer failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function fetchLearnerProgress() {
+    if (!learnerId.trim()) {
+      setLearnerProgressError('Enter a learner ID.')
+      return
+    }
+
+    setLearnerProgressError('')
+    setLearnerProgress(null)
+    setBusy(true)
+
+    try {
+      const resp = await apiFetch(
+        `/api/progress/learners/${encodeURIComponent(learnerId.trim())}`
+      )
+      const data = await resp.json()
+
+      if (!resp.ok) {
+        setLearnerProgressError(
+          resp.status === 403
+            ? 'Access denied: faculty/admin role required.'
+            : `HTTP ${resp.status}: ${data.detail || 'Unable to load learner progress.'}`
+        )
+        return
+      }
+
+      setLearnerProgress(data as ProgressSummary)
+    } catch {
+      setLearnerProgressError('Unable to fetch learner progress.')
     } finally {
       setBusy(false)
     }
@@ -704,6 +740,86 @@ function App() {
                       </table>
                     )}
                   </div>
+                )}
+
+                {(session?.user.role === 'faculty' || session?.user.role === 'admin') && (
+                  <section className="faculty-progress-section">
+                    <div className="section-heading">
+                      <div>
+                        <span className="dashboard-kicker">FACULTY / ADMIN</span>
+                        <h2>Learner progress lookup</h2>
+                      </div>
+                    </div>
+
+                    <div className="result-card">
+                      <div className="progress-lookup-controls">
+                        <input
+                          type="text"
+                          value={learnerId}
+                          onChange={(event) => setLearnerId(event.target.value)}
+                          placeholder="Enter learner ID"
+                          aria-label="Learner ID"
+                        />
+                        <button
+                          className="tab-btn"
+                          type="button"
+                          onClick={fetchLearnerProgress}
+                          disabled={busy}
+                        >
+                          {busy ? 'Loading...' : 'View progress'}
+                        </button>
+                      </div>
+
+                      {learnerProgressError && (
+                        <p role="alert" className="api-error">
+                          {learnerProgressError}
+                        </p>
+                      )}
+
+                      {learnerProgress && (
+                        <>
+                          <p><strong>Learner:</strong> {learnerProgress.user_id}</p>
+                          <p><strong>Total events:</strong> {learnerProgress.total_events}</p>
+                          <p><strong>Completed:</strong> {learnerProgress.completed_events}</p>
+                          <p>
+                            <strong>Average score:</strong>{' '}
+                            {learnerProgress.average_score == null
+                              ? '—'
+                              : `${(learnerProgress.average_score * 100).toFixed(0)}%`}
+                          </p>
+
+                          <div className="activity-table-wrapper">
+                            <table className="activity-table">
+                              <thead>
+                                <tr>
+                                  <th>Module</th>
+                                  <th>Topic</th>
+                                  <th>Score</th>
+                                  <th>Status</th>
+                                  <th>Date</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {learnerProgress.events.map((event) => (
+                                  <tr key={event.event_id}>
+                                    <td>{event.module.toUpperCase()}</td>
+                                    <td>{event.topic}</td>
+                                    <td>
+                                      {event.score == null
+                                        ? '—'
+                                        : `${(event.score * 100).toFixed(0)}%`}
+                                    </td>
+                                    <td>{event.completed ? 'Completed' : 'In progress'}</td>
+                                    <td>{new Date(event.created_at).toLocaleString()}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </section>
                 )}
 
                 <div className="section-heading">
