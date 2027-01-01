@@ -1,12 +1,14 @@
 """Module 1: Multimodal Concept Diagnosis service (Review-1 baseline).
 
-Implements a Pydantic-validated `POST /diagnose/text` baseline endpoint with
-consistent JSON error handling. Audio, video, and plot endpoints remain wired
-to shared schemas and return HTTP 501 until multimodal models are integrated.
+Implements Pydantic-validated `POST /diagnose/text` and `POST /diagnose/audio`
+baseline endpoints with consistent JSON error handling (401/403/422/500). Video
+and plot endpoints remain wired to shared schemas and return HTTP 501 until
+multimodal models are integrated.
 """
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass
 
@@ -19,6 +21,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from shared.auth_dep.jwt_guard import TokenPayload, require_learner
 from shared.contracts.mod1_schemas import (
     AudioDiagnosisRequest,
+    AudioDiagnosisResult,
+    AudioTranscriptSegment,
     CitationRef,
     DiagnosisResponse,
     DiagnosisSeverity,
@@ -30,7 +34,7 @@ from shared.contracts.mod1_schemas import (
     VideoDiagnosisRequest,
 )
 
-app = FastAPI(title="ML Tutor — Mod 1 Multimodal Diagnosis", version="0.2.0")
+app = FastAPI(title="ML Tutor — Mod 1 Multimodal Diagnosis", version="0.3.0")
 
 
 @dataclass(frozen=True)
@@ -258,12 +262,120 @@ def run_baseline_text_diagnosis(payload: TextDiagnosisRequest) -> TextDiagnosisR
     )
 
 
+def _split_transcript_segments(
+    transcript: str,
+    duration_seconds: float | None,
+) -> list[AudioTranscriptSegment]:
+    """Split a transcript into sentence-level segments with estimated timestamps."""
+    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", transcript.strip()) if part.strip()]
+    if not parts:
+        return []
+
+    word_counts = [max(1, len(part.split())) for part in parts]
+    total_words = sum(word_counts)
+    total_duration = duration_seconds if duration_seconds is not None else max(1.0, total_words * 0.4)
+
+    segments: list[AudioTranscriptSegment] = []
+    cursor = 0.0
+    for part, words in zip(parts, word_counts):
+        span = total_duration * (words / total_words)
+        end_sec = min(total_duration, cursor + span)
+        segments.append(
+            AudioTranscriptSegment(
+                start_sec=round(cursor, 2),
+                end_sec=round(end_sec, 2),
+                text=part,
+                confidence=0.85,
+            )
+        )
+        cursor = end_sec
+    return segments
+
+
+def run_baseline_audio_diagnosis(payload: AudioDiagnosisRequest) -> AudioDiagnosisResult:
+    """Produce a schema-valid audio diagnosis matching `AudioDiagnosisResult`.
+
+    When `transcript` is supplied, reuses the baseline concept/misconception rules
+    to populate `gaps[]`, `misconceptions`, and `citations`. When omitted, returns
+    an explicit ASR-pending transcript note and gap without fabricating speech.
+    """
+    provided_transcript = (payload.transcript or "").strip()
+    if not provided_transcript:
+        gaps = ["ASR transcription pending: supply 'transcript' or enable the Whisper worker."]
+        detected_concepts: list[str] = []
+        misconceptions: list[str] = []
+        citations: list[CitationRef] = []
+        severity = DiagnosisSeverity.INFO
+        confidence = 0.2
+
+        if payload.topic_hint:
+            hint_result = run_baseline_text_diagnosis(
+                TextDiagnosisRequest(
+                    query=payload.topic_hint,
+                    topic=payload.topic_hint,
+                    language=payload.language,
+                )
+            )
+            detected_concepts = hint_result.detected_concepts
+            misconceptions = hint_result.misconceptions
+            citations = hint_result.citations
+            severity = hint_result.severity
+            gaps.extend(hint_result.recommended_next_steps)
+
+        return AudioDiagnosisResult(
+            transcript=(
+                f"[ASR pending] No transcript available yet for '{payload.audio_uri}' "
+                f"({payload.mime_type})."
+            ),
+            segments=[],
+            gaps=gaps,
+            summary=(
+                "Audio request validated, but ASR transcription is not yet connected; "
+                "provide a transcript or attach the Whisper worker for spoken-concept analysis."
+            ),
+            detected_concepts=detected_concepts,
+            misconceptions=misconceptions,
+            severity=severity,
+            confidence=confidence,
+            citations=citations,
+        )
+
+    text_result = run_baseline_text_diagnosis(
+        TextDiagnosisRequest(
+            query=provided_transcript,
+            topic=payload.topic_hint,
+            language=payload.language,
+        )
+    )
+    segments = _split_transcript_segments(provided_transcript, payload.duration_seconds)
+
+    gaps: list[str] = []
+    if text_result.misconceptions:
+        gaps.extend(text_result.misconceptions)
+    if text_result.recommended_next_steps:
+        gaps.extend(text_result.recommended_next_steps)
+    if not gaps:
+        gaps.append("No rubric ML concept gap detected; provide concrete model and metric details.")
+
+    return AudioDiagnosisResult(
+        transcript=provided_transcript,
+        segments=segments,
+        gaps=gaps,
+        summary=text_result.summary,
+        detected_concepts=text_result.detected_concepts,
+        misconceptions=text_result.misconceptions,
+        severity=text_result.severity,
+        confidence=text_result.confidence,
+        citations=text_result.citations,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 async def health() -> HealthResponse:
-    return HealthResponse(service="mod1_multimodal", version="0.2.0")
+    return HealthResponse(service="mod1_multimodal", version="0.3.0")
 
 
 @app.post("/diagnose/text", response_model=DiagnosisResponse, tags=["diagnosis"])
@@ -280,14 +392,17 @@ async def diagnose_text(
     )
 
 
-@app.post("/diagnose/audio", tags=["diagnosis"])
+@app.post("/diagnose/audio", response_model=DiagnosisResponse, tags=["diagnosis"])
 async def diagnose_audio(
     payload: AudioDiagnosisRequest,
     user: TokenPayload = Depends(require_learner),
-) -> None:
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail=f"Audio diagnosis model not yet implemented (user={user.sub}).",
+) -> DiagnosisResponse:
+    result = run_baseline_audio_diagnosis(payload)
+    return DiagnosisResponse(
+        request_id=f"diag-{uuid.uuid4().hex[:12]}",
+        modality=ModalityType.AUDIO,
+        user_id=user.sub,
+        result=result,
     )
 
 

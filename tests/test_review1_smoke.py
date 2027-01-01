@@ -177,13 +177,13 @@ def test_mod1_diagnose_text_endpoint_and_json_errors() -> None:
     assert len(parsed.result.misconceptions) >= 1
     assert len(parsed.result.citations) >= 1
 
-    resp_audio = client.post(
-        "/diagnose/audio",
+    resp_video = client.post(
+        "/diagnose/video",
         headers={"Authorization": f"Bearer {token}"},
-        json={"audio_uri": "s3://bucket/a.wav"},
+        json={"video_uri": "s3://bucket/clip.mp4"},
     )
-    assert resp_audio.status_code == 501
-    assert resp_audio.json()["error"] == "http_error"
+    assert resp_video.status_code == 501
+    assert resp_video.json()["error"] == "http_error"
 
 
 # ---------------------------------------------------------------------------

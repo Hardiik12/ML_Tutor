@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 
 class ModalityType(str, Enum):
@@ -95,11 +95,26 @@ class TextDiagnosisResult(BaseModel):
 class AudioDiagnosisRequest(BaseModel):
     """Audio input metadata for spoken explanation diagnosis."""
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     audio_uri: str = Field(..., min_length=1, description="Object-storage URI or upload key.")
     mime_type: str = Field(default="audio/wav", examples=["audio/wav", "audio/mpeg", "audio/webm"])
     duration_seconds: float | None = Field(default=None, gt=0.0)
     language: str = Field(default="en", min_length=2, max_length=16)
     topic_hint: str | None = Field(default=None, max_length=200)
+    transcript: str | None = Field(
+        default=None,
+        max_length=8000,
+        description="Optional pre-transcribed explanation text when ASR is bypassed.",
+    )
+
+    @field_validator("mime_type")
+    @classmethod
+    def _validate_audio_mime_type(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if not normalized.startswith("audio/"):
+            raise ValueError("mime_type must start with 'audio/'.")
+        return normalized
 
 
 class AudioTranscriptSegment(BaseModel):
@@ -117,6 +132,10 @@ class AudioDiagnosisResult(BaseModel):
     modality: Literal[ModalityType.AUDIO] = ModalityType.AUDIO
     transcript: str
     segments: list[AudioTranscriptSegment] = Field(default_factory=list)
+    gaps: list[str] = Field(
+        default_factory=list,
+        description="Identified conceptual or missing-evidence gaps from the audio explanation.",
+    )
     summary: str
     detected_concepts: list[str] = Field(default_factory=list)
     misconceptions: list[str] = Field(default_factory=list)
