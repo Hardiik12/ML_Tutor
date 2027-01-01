@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "question": "What is machine learning?",
+    "expected_keywords": ["machine learning", "data", "learning", "predictions"],
+    "reference_answer": "Machine learning is a branch of artificial intelligence in which systems learn patterns from data to make predictions or decisions without being explicitly programmed for every task."
+  },
+  {
+    "id": 2,
+    "question": "What is supervised learning?",
+    "expected_keywords": ["supervised learning", "labelled data", "input", "output"],
+    "reference_answer": "Supervised learning trains a model using labelled data containing input features and their correct output values."
+  },
+  {
+    "id": 3,
+    "question": "What is unsupervised learning?",
+    "expected_keywords": ["unsupervised learning", "unlabelled data", "patterns", "clusters"],
+    "reference_answer": "Unsupervised learning uses unlabelled data to discover hidden patterns, structures or groups."
+  },
+  {
+    "id": 4,
+    "question": "What is reinforcement learning?",
+    "expected_keywords": ["reinforcement learning", "agent", "environment", "reward"],
+    "reference_answer": "Reinforcement learning trains an agent to interact with an environment and learn actions using rewards and penalties."
+  },
+  {
+    "id": 5,
+    "question": "What is classification in machine learning?",
+    "expected_keywords": ["classification", "categorical", "class labels", "prediction"],
+    "reference_answer": "Classification is a supervised learning task that predicts a categorical class label for an input."
+  },
+  {
+    "id": 6,
+    "question": "What is regression?",
+    "expected_keywords": ["regression", "continuous value", "prediction", "numerical"],
+    "reference_answer": "Regression is a supervised learning task that predicts continuous numerical values."
+  },
+  {
+    "id": 7,
+    "question": "What is overfitting?",
+    "expected_keywords": ["overfitting", "training data", "generalization", "validation"],
+    "reference_answer": "Overfitting occurs when a model learns training data too closely, including noise, and performs poorly on unseen data."
+  },
+  {
+    "id": 8,
+    "question": "What is underfitting?",
+    "expected_keywords": ["underfitting", "simple model", "training error", "patterns"],
+    "reference_answer": "Underfitting occurs when a model is too simple to learn important patterns in the training data."
+  },
+  {
+    "id": 9,
+    "question": "What is the bias-variance tradeoff?",
+    "expected_keywords": ["bias", "variance", "model complexity", "generalization"],
+    "reference_answer": "The bias-variance tradeoff describes balancing errors caused by overly simple models and errors caused by models that are too sensitive to training data."
+  },
+  {
+    "id": 10,
+    "question": "What is a decision tree?",
+    "expected_keywords": ["decision tree", "nodes", "branches", "leaf", "features"],
+    "reference_answer": "A decision tree is a supervised learning model that makes predictions using feature-based decisions arranged as nodes, branches and leaves."
+  },
+  {
+    "id": 11,
+    "question": "What is random forest?",
+    "expected_keywords": ["random forest", "ensemble", "decision trees", "voting"],
+    "reference_answer": "Random forest is an ensemble learning algorithm that combines multiple decision trees and uses voting or averaging to produce predictions."
+  },
+  {
+    "id": 12,
+    "question": "What is gradient descent?",
+    "expected_keywords": ["gradient descent", "loss function", "gradient", "learning rate", "parameters"],
+    "reference_answer": "Gradient descent is an optimization algorithm that updates model parameters in the direction that reduces the loss function."
+  },
+  {
+    "id": 13,
+    "question": "What is a loss function?",
+    "expected_keywords": ["loss function", "prediction", "actual value", "error"],
+    "reference_answer": "A loss function measures the difference between a model's predicted output and the actual target value."
+  },
+  {
+    "id": 14,
+    "question": "What is a confusion matrix?",
+    "expected_keywords": ["confusion matrix", "true positive", "true negative", "false positive", "false negative"],
+    "reference_answer": "A confusion matrix evaluates classification performance using true positives, true negatives, false positives and false negatives."
+  },
+  {
+    "id": 15,
+    "question": "What is precision?",
+    "expected_keywords": ["precision", "true positive", "false positive", "predicted positive"],
+    "reference_answer": "Precision is the proportion of predicted positive cases that are actually positive. Its formula is TP divided by TP plus FP."
+  },
+  {
+    "id": 16,
+    "question": "What is recall?",
+    "expected_keywords": ["recall", "true positive", "false negative", "actual positive"],
+    "reference_answer": "Recall is the proportion of actual positive cases correctly identified. Its formula is TP divided by TP plus FN."
+  },
+  {
+    "id": 17,
+    "question": "What is the F1 score?",
+    "expected_keywords": ["F1 score", "precision", "recall", "harmonic mean"],
+    "reference_answer": "The F1 score is the harmonic mean of precision and recall. It is calculated as 2 multiplied by precision and recall divided by their sum."
+  },
+  {
+    "id": 18,
+    "question": "What is feature scaling?",
+    "expected_keywords": ["feature scaling", "normalization", "standardization", "features", "range"],
+    "reference_answer": "Feature scaling transforms numerical features to comparable scales using methods such as normalization and standardization."
+  },
+  {
+    "id": 19,
+    "question": "What is principal component analysis?",
+    "expected_keywords": ["PCA", "dimensionality reduction", "variance", "principal components"],
+    "reference_answer": "Principal Component Analysis is a dimensionality reduction technique that transforms data into principal components while retaining as much variance as possible."
+  },
+  {
+    "id": 20,
+    "question": "What is cross-validation?",
+    "expected_keywords": ["cross-validation", "folds", "training", "validation", "performance"],
+    "reference_answer": "Cross-validation evaluates a model by dividing data into multiple folds and repeatedly training and validating on different subsets."
+  }
+]

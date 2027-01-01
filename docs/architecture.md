@@ -20,6 +20,8 @@
 
 ## 2. System Architecture
 
+![ML Tutor System Architecture](architecture.png)
+
 ```mermaid
 flowchart LR
     Client["Learner / Faculty / Admin Client"] -->|HTTPS / Port 8000| GW["API Gateway\n(services/gateway)"]
@@ -125,3 +127,15 @@ Both configurations (`config.json` for the causal baseline and `classifier_confi
 | **Mod 2 Transformers (Causal + Encoder)** | Reproducible PyTorch causal baseline + encoder-only classifier + rationale | `services/mod2_transformers/config.json`, `train_baseline.py`, `classifier_config.json`, `train_classifier.py`, `docs/architecture.md` (§3) | Ready (`--dry-run` verified locally; `torch` training runs in PyTorch/Docker env) | Train on expanded JSONL splits on GPU; record loss/macro-F1 curves & confusion matrices |
 | **Mod 3 RAG Ingest & Retrieval** | Chunking, ChromaDB/FAISS adapters, cited retrieval results | `services/mod3_rag/ingest_retrieve.py`, `services/mod3_rag/sample_corpus/ml_concepts.md` | Ready (local cosine backend verified via `pytest`; ChromaDB & FAISS adapters included) | Switch default embedder to `sentence-transformers`; wire HTTP endpoint to `chromadb` service |
 | **Testing & Engineering Hygiene** | Automated unit/smoke tests, Conventional Commits, feature branches, clean repo | `tests/test_auth_gateway.py`, `tests/test_review1_smoke.py`, `.gitignore`, `.env.example` | Ready | Add GitHub Actions CI running `pytest` + lint on PRs; run Compose integration tests |
+
+---
+
+## 5. Module 2 Architecture Mapping & Viva Summary
+
+| Architecture | Style | Task in Project #42 | Repo Implementation |
+| :--- | :--- | :--- | :--- |
+| **Encoder-only** | BERT-style bidirectional | ML concept classification | `services/mod2_transformers/train_classifier.py` |
+| **Decoder-only** | GPT-style causal | Question generation + sampling tests (`temperature`, `top-k`, `top-p`) | `services/mod2_transformers/train_baseline.py` |
+| **Encoder-decoder** | T5-style seq2seq | Topic summarisation | `services/mod2_transformers/train_seq2seq_summary.py` |
+
+**Quick Viva Summary:** ML Tutor runs nine Docker services on the private `ml_tutor_internal` bridge network with only `gateway` exposed publicly. Authentication uses Argon2id + short-lived access/refresh JWTs with single-use rotation (`learner`, `faculty`, `admin`). Module 1 validates all four modalities with Pydantic v2 JSON schemas; Module 2 covers encoder-only, decoder-only, and encoder-decoder Transformers; Module 3 retrieves top-5 overlapping chunks from ChromaDB/FAISS with grounded citations and explicit abstentions; Module 4 runs offline 4-bit QLoRA fine-tuning and evaluates ≥20 held-out Q&A cases.

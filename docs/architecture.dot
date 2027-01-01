@@ -1,0 +1,130 @@
+digraph ML_Tutor {
+    graph [
+        label="ML TUTOR - SYSTEM ARCHITECTURE",
+        labelloc="t",
+        fontsize=22,
+        fontname="Arial",
+        rankdir=TB,
+        bgcolor="white",
+        pad=0.4,
+        nodesep=0.5,
+        ranksep=0.7
+    ];
+
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Arial",
+        fontsize=11,
+        margin=0.2
+    ];
+
+    edge [
+        fontname="Arial",
+        fontsize=9,
+        color="#555555"
+    ];
+
+    users [
+        label="Users\nLearner | Faculty | Admin",
+        fillcolor="#FFF2CC",
+        color="#D6B656"
+    ];
+
+    public [
+        label="PUBLIC ACCESS\nPublic IP : Port 8000",
+        fillcolor="#F4CCCC",
+        color="#CC0000"
+    ];
+
+    subgraph cluster_network {
+        label="Docker Network: ml_tutor_internal";
+        style="rounded,dashed";
+        color="#4472C4";
+        penwidth=2;
+        fontsize=15;
+
+        gateway [
+            label="API GATEWAY\nPort 8000\nOnly publicly exposed service",
+            fillcolor="#CFE2F3",
+            color="#0B5394",
+            penwidth=2
+        ];
+
+        frontend [
+            label="FRONTEND\nPort 3000\nReact + Vite (planned)",
+            fillcolor="#D9EAD3",
+            color="#38761D"
+        ];
+
+        auth [
+            label="AUTH SERVICE\nPort 8001\nJWT Authentication",
+            fillcolor="#D9EAD3",
+            color="#38761D"
+        ];
+
+        mod1 [
+            label="MODULE 1\nMultimodal Tutor\nPort 8002",
+            fillcolor="#D9EAD3",
+            color="#38761D"
+        ];
+
+        mod2 [
+            label="MODULE 2\nTransformer Models\nPort 8003",
+            fillcolor="#D9EAD3",
+            color="#38761D"
+        ];
+
+        mod3 [
+            label="MODULE 3\nRAG Service\nPort 8004",
+            fillcolor="#D9EAD3",
+            color="#38761D"
+        ];
+
+        mod4 [
+            label="MODULE 4\nFine-tuning\nPort 8005",
+            fillcolor="#D9EAD3",
+            color="#38761D"
+        ];
+
+        mongo [
+            label="MONGODB\nPort 27017\nApplication Data",
+            fillcolor="#D9D2E9",
+            color="#674EA7"
+        ];
+
+        chroma [
+            label="CHROMADB\nPort 8000\nVector Storage",
+            fillcolor="#D9D2E9",
+            color="#674EA7"
+        ];
+
+        {rank=same; frontend; gateway}
+        {rank=same; auth; mod1; mod2; mod3; mod4}
+        {rank=same; mongo; chroma}
+
+        gateway -> frontend [label="serves UI"];
+        gateway -> auth;
+        gateway -> mod1;
+        gateway -> mod2;
+        gateway -> mod3;
+        gateway -> mod4;
+
+        auth -> mongo;
+        mod1 -> mongo;
+        mod2 -> mongo;
+        mod3 -> mongo;
+        mod3 -> chroma;
+        mod4 -> mongo;
+    }
+
+    rbac [
+        label="ROLE-BASED ACCESS CONTROL\nLEARNER: Learning and personal progress\nFACULTY: Review learning and evaluation\nADMIN: User and system management",
+        fillcolor="#FFF2CC",
+        color="#D6B656"
+    ];
+
+    users -> public;
+    public -> gateway;
+    auth -> rbac [style=dashed, label="JWT + role validation"];
+}
