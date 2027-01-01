@@ -1,0 +1,51 @@
+{
+  "selected_model": {
+    "model_id": "Qwen/Qwen2.5-3B-Instruct",
+    "local_weights_dir": "models/qwen2.5-3b-instruct",
+    "offline_only": true,
+    "approx_params_billions": 3.09,
+    "licence": "Apache-2.0",
+    "context_length_native": 32768,
+    "domain_fit": "Strong instruction-following for STEM, math, Python/ML explanations, and concise structured feedback.",
+    "memory_estimate_gb": {
+      "fp16_weights": 6.2,
+      "qlora_4bit_weights": 2.1,
+      "qlora_train_vram_recommended": 8.0
+    },
+    "speed_notes": "Compact 3B dense decoder suits single-GPU T4/L4/consumer 8 GB VRAM training and low-latency local inference; exact tokens/sec must be benchmarked on target hardware."
+  },
+  "quantization": {
+    "load_in_4bit": true,
+    "bnb_4bit_quant_type": "nf4",
+    "bnb_4bit_use_double_quant": true,
+    "compute_dtype": "bfloat16"
+  },
+  "lora": {
+    "r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "bias": "none"
+  },
+  "training": {
+    "seed": 42,
+    "max_seq_len": 512,
+    "epochs": 3,
+    "per_device_batch_size": 2,
+    "gradient_accumulation_steps": 4,
+    "learning_rate": 0.0002,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.05,
+    "max_grad_norm": 1.0,
+    "val_split": 0.2,
+    "output_dir": "checkpoints/mod4_peft"
+  }
+}
