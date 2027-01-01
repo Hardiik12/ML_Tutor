@@ -1,74 +1,400 @@
-
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import './App.css'
 
-type Role = 'Learner' | 'Faculty' | 'Admin'
+type Role = 'learner' | 'faculty' | 'admin'
+type Mod1Tab = 'text' | 'audio' | 'video' | 'plot'
 
-const modules = [
+interface UserProfile {
+  user_id: string
+  email: string
+  full_name: string
+  role: Role
+}
+
+interface AuthSession {
+  accessToken: string
+  refreshToken: string
+  user: UserProfile
+}
+
+interface CitationRef {
+  source_id: string
+  title?: string | null
+  snippet?: string | null
+  score?: number | null
+}
+
+interface MCQItem {
+  question: string
+  options: string[]
+  answer_index: number
+  explanation?: string | null
+}
+
+interface Mod1Response {
+  request_id: string
+  modality: Mod1Tab
+  result: {
+    explanation?: string
+    formula?: string | null
+    worked_steps?: string[]
+    transcript?: string | null
+    gaps?: string[]
+    summary?: string
+    mcqs?: MCQItem[]
+    diagnosis?: string
+    evidence?: string[]
+    suggestions?: string[]
+    citations?: CitationRef[]
+  }
+}
+
+interface RagAnswerResponse {
+  question: string
+  answer: string
+  grounded: boolean
+  abstained: boolean
+  abstention_reason?: string | null
+  provider: string
+  citations: CitationRef[]
+  chunks: CitationRef[]
+}
+
+interface ProgressSummary {
+  user_id: string
+  total_events: number
+  completed_events: number
+  modules_practiced: string[]
+  topics_mastered: string[]
+  average_score: number | null
+}
+
+const DEMO_ACCOUNTS: Record<Role, { label: string; email: string; password: string }> = {
+  learner: { label: 'Learner', email: 'learner@mltutor.edu', password: 'LearnerDemo!2026' },
+  faculty: { label: 'Faculty', email: 'faculty@mltutor.edu', password: 'FacultyDemo!2026' },
+  admin: { label: 'Admin', email: 'admin@mltutor.edu', password: 'AdminDemo!2026' },
+}
+
+const MODULES = [
   {
     id: 1,
     title: 'Multimodal AI Tutor',
-    subtitle: 'Learn through text, images, audio and video.',
-    description: 'Get AI-powered explanations, formulas, worked steps, audio transcription and video summaries.',
+    subtitle: 'Text, audio, video, and loss-curve / confusion-matrix diagnosis.',
     icon: '✦',
     tag: 'MULTIMODAL AI',
   },
   {
     id: 2,
     title: 'Transformer Models',
-    subtitle: 'Explore how modern language models work.',
-    description: 'Understand encoder-only, decoder-only and encoder-decoder architectures, training and evaluation.',
+    subtitle: 'Encoder-only, decoder-only, and encoder-decoder architectures.',
     icon: '◈',
     tag: 'DEEP LEARNING',
   },
   {
     id: 3,
     title: 'RAG Knowledge Tutor',
-    subtitle: 'Learn using trusted learning materials.',
-    description: 'Ask questions, retrieve relevant knowledge chunks and explore answers with source citations.',
+    subtitle: 'Top-5 grounded retrieval with source citations and abstentions.',
     icon: '⌘',
     tag: 'RETRIEVAL AI',
   },
   {
     id: 4,
     title: 'Fine-tuned AI Tutor',
-    subtitle: 'Experience domain-specific AI learning.',
-    description: 'Explore fine-tuned models, compare outputs and understand model evaluation.',
+    subtitle: 'Faculty/admin offline QLoRA fine-tuning and 24-case evaluation.',
     icon: '◎',
-    tag: 'MODEL TRAINING',
+    tag: 'FACULTY / ADMIN',
   },
 ]
 
+const SESSION_KEY = 'ml_tutor_session_v1'
+
+function loadStoredSession(): AuthSession | null {
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY)
+    return raw ? (JSON.parse(raw) as AuthSession) : null
+  } catch {
+    return null
+  }
+}
+
 function App() {
-  const [role, setRole] = useState<Role>('Learner')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [message, setMessage] = useState('')
-  const [loggedIn, setLoggedIn] = useState(false)
+  const [session, setSession] = useState<AuthSession | null>(() => loadStoredSession())
+  const [rolePreset, setRolePreset] = useState<Role>('learner')
+  const [email, setEmail] = useState(DEMO_ACCOUNTS.learner.email)
+  const [password, setPassword] = useState(DEMO_ACCOUNTS.learner.password)
+  const [authError, setAuthError] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
+
   const [selectedModule, setSelectedModule] = useState<number | null>(null)
+  const [progress, setProgress] = useState<ProgressSummary | null>(null)
+  const [apiError, setApiError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  function handleLogin(event: FormEvent<HTMLFormElement>) {
+  // Mod 1 state
+  const [mod1Tab, setMod1Tab] = useState<Mod1Tab>('text')
+  const [textQuery, setTextQuery] = useState('My model has 99% training accuracy, does more epochs fix overfitting?')
+  const [audioUri, setAudioUri] = useState('s3://ml-tutor/uploads/explanation.wav')
+  const [audioTranscript, setAudioTranscript] = useState('More epochs always prevents overfitting right?')
+  const [videoUri, setVideoUri] = useState('s3://ml-tutor/lectures/backprop.mp4')
+  const [videoTopic, setVideoTopic] = useState('Backpropagation and vanishing gradients')
+  const [plotType, setPlotType] = useState<'loss_curve' | 'confusion_matrix'>('loss_curve')
+  const [trainLoss, setTrainLoss] = useState('0.14')
+  const [valLoss, setValLoss] = useState('0.72')
+  const [tp, setTp] = useState('2')
+  const [fp, setFp] = useState('4')
+  const [fn, setFn] = useState('8')
+  const [tn, setTn] = useState('986')
+  const [mod1Result, setMod1Result] = useState<Mod1Response | null>(null)
+
+  // Mod 3 state
+  const [ragQuestion, setRagQuestion] = useState('What is the bias-variance tradeoff?')
+  const [ragResult, setRagResult] = useState<RagAnswerResponse | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  // Mod 4 status
+  const [mod4Status, setMod4Status] = useState<string>('')
+
+  const saveSession = useCallback((next: AuthSession | null) => {
+    setSession(next)
+    try {
+      if (next) window.localStorage.setItem(SESSION_KEY, JSON.stringify(next))
+      else window.localStorage.removeItem(SESSION_KEY)
+    } catch {
+      // ignore storage quota failures
+    }
+  }, [])
+
+  const apiFetch = useCallback(
+    async (path: string, init: RequestInit = {}): Promise<Response> => {
+      const active = session
+      const headers = new Headers(init.headers)
+      if (!headers.has('Content-Type') && init.body) {
+        headers.set('Content-Type', 'application/json')
+      }
+      if (active?.accessToken) {
+        headers.set('Authorization', `Bearer ${active.accessToken}`)
+      }
+
+      let resp = await fetch(path, { ...init, headers })
+
+      if (resp.status === 401 && active?.refreshToken) {
+        const refreshResp = await fetch('/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: active.refreshToken }),
+        })
+        if (refreshResp.ok) {
+          const data = await refreshResp.json()
+          const refreshed: AuthSession = {
+            accessToken: data.access_token,
+            refreshToken: data.refresh_token,
+            user: data.user,
+          }
+          saveSession(refreshed)
+          headers.set('Authorization', `Bearer ${refreshed.accessToken}`)
+          resp = await fetch(path, { ...init, headers })
+        } else {
+          saveSession(null)
+        }
+      }
+      return resp
+    },
+    [session, saveSession],
+  )
+
+  const refreshProgress = useCallback(async () => {
+    if (!session) return
+    try {
+      const resp = await apiFetch('/api/progress/me')
+      if (resp.ok) setProgress((await resp.json()) as ProgressSummary)
+    } catch {
+      // ignore transient progress load errors
+    }
+  }, [session, apiFetch])
+
+  useEffect(() => {
+    if (!session) return
+    let cancelled = false
+    async function loadInitialProgress() {
+      try {
+        const resp = await apiFetch('/api/progress/me')
+        if (resp.ok && !cancelled) {
+          setProgress((await resp.json()) as ProgressSummary)
+        }
+      } catch {
+        // ignore transient progress load errors
+      }
+    }
+    void loadInitialProgress()
+    return () => {
+      cancelled = true
+    }
+  }, [session, apiFetch])
+
+  async function recordProgress(moduleName: 'mod1' | 'mod2' | 'mod3' | 'mod4', topic: string) {
+    try {
+      await apiFetch('/api/progress/events', {
+        method: 'POST',
+        body: JSON.stringify({ module: moduleName, topic, activity: 'workspace_query', score: 0.85, completed: true }),
+      })
+      void refreshProgress()
+    } catch {
+      // non-blocking
+    }
+  }
+
+  function applyDemoRole(role: Role) {
+    setRolePreset(role)
+    setEmail(DEMO_ACCOUNTS[role].email)
+    setPassword(DEMO_ACCOUNTS[role].password)
+    setAuthError('')
+  }
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-
     if (!email || !password) {
-      setMessage('Please enter your email and password.')
+      setAuthError('Please enter your email and password.')
       return
     }
-
-    setMessage('')
-    setLoggedIn(true)
+    setAuthError('')
+    setAuthLoading(true)
+    try {
+      const resp = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const body = await resp.json()
+      if (!resp.ok) {
+        setAuthError(`HTTP ${resp.status}: ${body.detail || body.error || 'Login failed.'}`)
+        return
+      }
+      saveSession({
+        accessToken: body.access_token,
+        refreshToken: body.refresh_token,
+        user: body.user,
+      })
+      setSelectedModule(null)
+      setMod1Result(null)
+      setRagResult(null)
+      setMod4Status('')
+    } catch {
+      setAuthError('Unable to reach gateway /auth/login. Is the backend running?')
+    } finally {
+      setAuthLoading(false)
+    }
   }
 
-  function logout() {
-    setLoggedIn(false)
+  async function handleLogout() {
+    if (session?.refreshToken) {
+      try {
+        await fetch('/auth/logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: session.refreshToken }),
+        })
+      } catch {
+        // ignore network errors on logout
+      }
+    }
+    saveSession(null)
     setSelectedModule(null)
-    setPassword('')
-    setMessage('')
+    setProgress(null)
+    setApiError('')
   }
 
-  if (loggedIn) {
-    const activeModule = modules.find((module) => module.id === selectedModule)
+  async function runMod1Diagnosis(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setApiError('')
+    setMod1Result(null)
+    try {
+      let bodyPayload: Record<string, unknown> = {}
+      if (mod1Tab === 'text') {
+        bodyPayload = { query: textQuery }
+      } else if (mod1Tab === 'audio') {
+        bodyPayload = { audio_uri: audioUri, transcript: audioTranscript || undefined }
+      } else if (mod1Tab === 'video') {
+        bodyPayload = { video_uri: videoUri, topic_hint: videoTopic }
+      } else {
+        bodyPayload =
+          plotType === 'loss_curve'
+            ? {
+                image_uri: 's3://ml-tutor/plots/loss_curve.png',
+                plot_type_hint: 'loss_curve',
+                metrics_context: { train_loss: Number(trainLoss), val_loss: Number(valLoss) },
+              }
+            : {
+                image_uri: 's3://ml-tutor/plots/confusion_matrix.png',
+                plot_type_hint: 'confusion_matrix',
+                metrics_context: { tp: Number(tp), fp: Number(fp), fn: Number(fn), tn: Number(tn) },
+              }
+      }
+
+      const resp = await apiFetch(`/api/mod1/diagnose/${mod1Tab}`, {
+        method: 'POST',
+        body: JSON.stringify(bodyPayload),
+      })
+      const data = await resp.json()
+      if (!resp.ok) {
+        setApiError(`HTTP ${resp.status}: ${JSON.stringify(data)}`)
+        return
+      }
+      setMod1Result(data as Mod1Response)
+      void recordProgress('mod1', `${mod1Tab}_diagnosis`)
+    } catch {
+      setApiError('Request to /api/mod1 failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function runRagAnswer(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setApiError('')
+    try {
+      const resp = await apiFetch('/api/mod3/answer', {
+        method: 'POST',
+        body: JSON.stringify({ question: ragQuestion, top_k: 5 }),
+      })
+      const data = await resp.json()
+      if (!resp.ok) {
+        setApiError(`HTTP ${resp.status}: ${JSON.stringify(data)}`)
+        return
+      }
+      setRagResult(data as RagAnswerResponse)
+      setDrawerOpen(true)
+      void recordProgress('mod3', 'rag_qa')
+    } catch {
+      setApiError('Request to /api/mod3/answer failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function checkMod4Access() {
+    setBusy(true)
+    setApiError('')
+    try {
+      const resp = await apiFetch('/api/mod4/health')
+      const data = await resp.json()
+      if (!resp.ok) {
+        setMod4Status(`HTTP ${resp.status}: ${data.detail || 'Forbidden'}`)
+      } else {
+        setMod4Status(`HTTP 200 OK — ${data.service} v${data.version} (faculty/admin access granted)`)
+      }
+    } catch {
+      setApiError('Request to /api/mod4/health failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (session) {
+    const activeModule = MODULES.find((m) => m.id === selectedModule)
+    const displayRole = session.user.role.toUpperCase()
 
     return (
       <main className="dashboard">
@@ -79,26 +405,29 @@ function App() {
           </div>
 
           <div className="sidebar-label">WORKSPACE</div>
-          <button className="sidebar-link active" onClick={() => setSelectedModule(null)}>
+          <button
+            className={`sidebar-link ${selectedModule === null ? 'active' : ''}`}
+            onClick={() => { setSelectedModule(null); setApiError('') }}
+          >
             <span>⌂</span> Dashboard
           </button>
 
           <div className="sidebar-label">LEARNING</div>
-          {modules.map((module) => (
+          {MODULES.map((m) => (
             <button
-              key={module.id}
-              className={`sidebar-link ${selectedModule === module.id ? 'active' : ''}`}
-              onClick={() => setSelectedModule(module.id)}
+              key={m.id}
+              className={`sidebar-link ${selectedModule === m.id ? 'active' : ''}`}
+              onClick={() => { setSelectedModule(m.id); setApiError('') }}
             >
-              <span>{module.icon}</span> Module {module.id}
+              <span>{m.icon}</span> Module {m.id}
             </button>
           ))}
 
           <div className="sidebar-user">
-            <div className="avatar">{role[0]}</div>
+            <div className="avatar">{displayRole[0]}</div>
             <div>
-              <strong>{role}</strong>
-              <small>{email}</small>
+              <strong>{displayRole}</strong>
+              <small>{session.user.email}</small>
             </div>
           </div>
         </aside>
@@ -106,55 +435,217 @@ function App() {
         <section className="dashboard-main">
           <header className="dashboard-header">
             <div>
-              <span className="dashboard-kicker">ML CONCEPT TUTOR / WORKSPACE</span>
-              <p>Welcome, {role} ✦</p>
+              <span className="dashboard-kicker">ML CONCEPT TUTOR / SDP #42</span>
+              <p>Signed in as {session.user.full_name} ({session.user.role}) ✦</p>
             </div>
-            <button className="logout-button" onClick={logout}>Log out ↗</button>
+            <button className="logout-button" onClick={() => void handleLogout()}>Log out ↗</button>
           </header>
 
-          {activeModule ? (
-            <div className="module-detail">
-              <button className="back-button" onClick={() => setSelectedModule(null)}>
-                ← Back to dashboard
-              </button>
-              <div className="detail-icon">{activeModule.icon}</div>
-              <span className="dashboard-kicker">{activeModule.tag}</span>
-              <h1>{activeModule.title}</h1>
-              <p>{activeModule.description}</p>
-              <div className="coming-soon">
-                <span>✦</span>
-                <div>
-                  <strong>Learning workspace</strong>
-                  <p>This module's learning interface will be connected next.</p>
+          {apiError && <div className="api-error-banner">{apiError}</div>}
+
+          {activeModule?.id === 1 && (
+            <div className="module-detail tutor-panel">
+              <button className="back-button" onClick={() => setSelectedModule(null)}>← Back to dashboard</button>
+              <span className="dashboard-kicker">MODULE 01 / MULTIMODAL</span>
+              <h1>Multimodal Concept &amp; Plot Tutor</h1>
+              <div className="tab-row">
+                {(['text', 'audio', 'video', 'plot'] as Mod1Tab[]).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    className={`tab-btn ${mod1Tab === tab ? 'active' : ''}`}
+                    onClick={() => { setMod1Tab(tab); setMod1Result(null); setApiError('') }}
+                  >
+                    {tab.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={(e) => void runMod1Diagnosis(e)} className="tutor-form">
+                {mod1Tab === 'text' && (
+                  <textarea value={textQuery} onChange={(e) => setTextQuery(e.target.value)} rows={3} placeholder="Ask an ML concept question..." />
+                )}
+                {mod1Tab === 'audio' && (
+                  <>
+                    <input value={audioUri} onChange={(e) => setAudioUri(e.target.value)} placeholder="Audio URI" />
+                    <textarea value={audioTranscript} onChange={(e) => setAudioTranscript(e.target.value)} rows={2} placeholder="Optional pre-transcribed explanation" />
+                  </>
+                )}
+                {mod1Tab === 'video' && (
+                  <>
+                    <input value={videoUri} onChange={(e) => setVideoUri(e.target.value)} placeholder="Video URI" />
+                    <input value={videoTopic} onChange={(e) => setVideoTopic(e.target.value)} placeholder="Lecture topic hint" />
+                  </>
+                )}
+                {mod1Tab === 'plot' && (
+                  <>
+                    <select value={plotType} onChange={(e) => setPlotType(e.target.value as 'loss_curve' | 'confusion_matrix')}>
+                      <option value="loss_curve">Loss Curve (train_loss / val_loss)</option>
+                      <option value="confusion_matrix">Confusion Matrix (TP / FP / FN / TN)</option>
+                    </select>
+                    {plotType === 'loss_curve' ? (
+                      <div className="grid-2">
+                        <input value={trainLoss} onChange={(e) => setTrainLoss(e.target.value)} placeholder="train_loss" />
+                        <input value={valLoss} onChange={(e) => setValLoss(e.target.value)} placeholder="val_loss" />
+                      </div>
+                    ) : (
+                      <div className="grid-2">
+                        <input value={tp} onChange={(e) => setTp(e.target.value)} placeholder="TP" />
+                        <input value={fp} onChange={(e) => setFp(e.target.value)} placeholder="FP" />
+                        <input value={fn} onChange={(e) => setFn(e.target.value)} placeholder="FN" />
+                        <input value={tn} onChange={(e) => setTn(e.target.value)} placeholder="TN" />
+                      </div>
+                    )}
+                  </>
+                )}
+                <button className="login-button" type="submit" disabled={busy}>
+                  {busy ? 'Diagnosing...' : `Run /diagnose/${mod1Tab}`}
+                </button>
+              </form>
+
+              {mod1Result && (
+                <div className="result-card">
+                  <span className="dashboard-kicker">RESPONSE / {mod1Result.request_id}</span>
+                  {mod1Result.modality === 'text' && (
+                    <>
+                      <p><strong>Explanation:</strong> {mod1Result.result.explanation}</p>
+                      {mod1Result.result.formula && <pre className="formula-box">{mod1Result.result.formula}</pre>}
+                      <strong>Worked Steps:</strong>
+                      <ol>{mod1Result.result.worked_steps?.map((s, i) => <li key={i}>{s}</li>)}</ol>
+                    </>
+                  )}
+                  {mod1Result.modality === 'audio' && (
+                    <>
+                      <p><strong>Transcript:</strong> {mod1Result.result.transcript}</p>
+                      <strong>Gaps:</strong>
+                      <ul>{mod1Result.result.gaps?.map((g, i) => <li key={i}>{g}</li>)}</ul>
+                    </>
+                  )}
+                  {mod1Result.modality === 'video' && (
+                    <>
+                      <p><strong>Summary:</strong> {mod1Result.result.summary}</p>
+                      <strong>MCQs:</strong>
+                      {mod1Result.result.mcqs?.map((mcq, i) => (
+                        <div key={i} className="mcq-item">
+                          <p><strong>Q{i + 1}:</strong> {mcq.question}</p>
+                          <ul>{mcq.options.map((opt, oi) => <li key={oi}>{oi === mcq.answer_index ? '✅ ' : ''}{opt}</li>)}</ul>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  {mod1Result.modality === 'plot' && (
+                    <>
+                      <p><strong>Diagnosis:</strong> {mod1Result.result.diagnosis}</p>
+                      <strong>Evidence:</strong>
+                      <ul>{mod1Result.result.evidence?.map((ev, i) => <li key={i}>{ev}</li>)}</ul>
+                      <strong>Suggestions:</strong>
+                      <ul>{mod1Result.result.suggestions?.map((sg, i) => <li key={i}>{sg}</li>)}</ul>
+                    </>
+                  )}
                 </div>
+              )}
+            </div>
+          )}
+
+          {activeModule?.id === 2 && (
+            <div className="module-detail tutor-panel">
+              <button className="back-button" onClick={() => setSelectedModule(null)}>← Back to dashboard</button>
+              <span className="dashboard-kicker">MODULE 02 / TRANSFORMERS</span>
+              <h1>Custom Transformer Families</h1>
+              <div className="result-card">
+                <ul>
+                  <li><strong>Encoder-only (concept classifier):</strong> <code>services/mod2_transformers/train_classifier.py</code></li>
+                  <li><strong>Decoder-only (question generation + sampling):</strong> <code>train_baseline.py</code> &amp; <code>sampling.py</code> (<code>temperature</code>, <code>top_k</code>, <code>top_p</code>)</li>
+                  <li><strong>Encoder-decoder (topic summariser):</strong> <code>train_seq2seq_summary.py</code></li>
+                </ul>
               </div>
             </div>
-          ) : (
+          )}
+
+          {activeModule?.id === 3 && (
+            <div className="module-detail tutor-panel">
+              <button className="back-button" onClick={() => setSelectedModule(null)}>← Back to dashboard</button>
+              <span className="dashboard-kicker">MODULE 03 / CITATION-GROUNDED RAG</span>
+              <h1>Knowledge Base Q&amp;A</h1>
+              <form onSubmit={(e) => void runRagAnswer(e)} className="tutor-form">
+                <input value={ragQuestion} onChange={(e) => setRagQuestion(e.target.value)} placeholder="Ask a question grounded in ML course notes..." />
+                <div className="tab-row">
+                  <button className="login-button" type="submit" disabled={busy}>
+                    {busy ? 'Retrieving...' : 'Ask with Top-5 Citations'}
+                  </button>
+                  {ragResult && (
+                    <button type="button" className="tab-btn active" onClick={() => setDrawerOpen((v) => !v)}>
+                      {drawerOpen ? 'Hide' : 'Show'} Citations Drawer ({ragResult.citations.length})
+                    </button>
+                  )}
+                </div>
+              </form>
+              {ragResult && (
+                <div className="result-card">
+                  <p>
+                    <strong>Status:</strong> {ragResult.abstained ? '⚠️ Abstained (no supporting source)' : `✅ Grounded (${ragResult.provider})`}
+                  </p>
+                  <p>{ragResult.answer}</p>
+                </div>
+              )}
+              {drawerOpen && ragResult && (
+                <aside className="citations-drawer">
+                  <h3>Retrieved Chunks &amp; Sources</h3>
+                  {ragResult.citations.length === 0 ? (
+                    <p>{ragResult.abstention_reason || 'No chunks met minimum score threshold.'}</p>
+                  ) : (
+                    ragResult.citations.map((c, i) => (
+                      <div key={i} className="citation-item">
+                        <strong>[{i + 1}] {c.title || c.source_id}</strong>
+                        <small>{c.source_id} • score {c.score?.toFixed(3)}</small>
+                        <p>{c.snippet}</p>
+                      </div>
+                    ))
+                  )}
+                </aside>
+              )}
+            </div>
+          )}
+
+          {activeModule?.id === 4 && (
+            <div className="module-detail tutor-panel">
+              <button className="back-button" onClick={() => setSelectedModule(null)}>← Back to dashboard</button>
+              <span className="dashboard-kicker">MODULE 04 / FACULTY &amp; ADMIN</span>
+              <h1>Offline PEFT / QLoRA Fine-Tuning</h1>
+              <p>Default offline model: <code>Qwen/Qwen2.5-3B-Instruct</code> (Apache-2.0, 4-bit NF4 QLoRA). Protected by RBAC (<code>faculty</code> / <code>admin</code>).</p>
+              <button className="login-button" type="button" onClick={() => void checkMod4Access()} disabled={busy}>
+                Test RBAC Access (/api/mod4/health)
+              </button>
+              {mod4Status && <div className="result-card"><p>{mod4Status}</p></div>}
+            </div>
+          )}
+
+          {!activeModule && (
             <>
               <section className="dashboard-hero">
                 <div>
                   <span className="dashboard-kicker">YOUR AI LEARNING SPACE</span>
-                  <h1>Think. Explore.<br /><span>Understand AI.</span></h1>
-                  <p>Your journey into machine learning starts here. Choose a module and explore concepts at your own pace.</p>
+                  <h1>Think. Explore.<br /><span>Master the maths.</span></h1>
+                  <p>Worked steps, loss-curve diagnosis, Transformers, RAG citations, and offline fine-tuning.</p>
                 </div>
                 <div className="hero-symbol">ML<span>✦</span></div>
               </section>
 
               <section className="stats-grid">
                 <div className="stat-card">
-                  <span>AVAILABLE MODULES</span>
-                  <strong>04</strong>
-                  <small>Learning pathways</small>
+                  <span>PROGRESS EVENTS</span>
+                  <strong>{progress ? String(progress.total_events).padStart(2, '0') : '00'}</strong>
+                  <small>{progress ? `${progress.completed_events} completed` : 'Start a module'}</small>
                 </div>
                 <div className="stat-card">
                   <span>YOUR ROLE</span>
-                  <strong>{role}</strong>
-                  <small>Current workspace</small>
+                  <strong>{displayRole}</strong>
+                  <small>JWT verified</small>
                 </div>
                 <div className="stat-card">
-                  <span>LEARNING STATUS</span>
-                  <strong>Ready</strong>
-                  <small>Start exploring</small>
+                  <span>MODULES PRACTICED</span>
+                  <strong>{progress ? progress.modules_practiced.length : 0} / 4</strong>
+                  <small>{progress?.average_score != null ? `Avg ${(progress.average_score * 100).toFixed(0)}%` : 'No scores yet'}</small>
                 </div>
               </section>
 
@@ -168,21 +659,17 @@ function App() {
                 </div>
 
                 <div className="module-grid">
-                  {modules.map((module) => (
-                    <button
-                      className="module-card"
-                      key={module.id}
-                      onClick={() => setSelectedModule(module.id)}
-                    >
+                  {MODULES.map((m) => (
+                    <button className="module-card" key={m.id} onClick={() => setSelectedModule(m.id)}>
                       <div className="module-card-top">
-                        <span className="module-icon">{module.icon}</span>
-                        <span className="module-number">0{module.id}</span>
+                        <span className="module-icon">{m.icon}</span>
+                        <span className="module-number">0{m.id}</span>
                       </div>
-                      <span className="module-tag">{module.tag}</span>
-                      <h3>{module.title}</h3>
-                      <p>{module.subtitle}</p>
+                      <span className="module-tag">{m.tag}</span>
+                      <h3>{m.title}</h3>
+                      <p>{m.subtitle}</p>
                       <div className="module-card-bottom">
-                        <span>Explore module</span>
+                        <span>Open workspace</span>
                         <span>↗</span>
                       </div>
                     </button>
@@ -191,7 +678,7 @@ function App() {
               </section>
 
               <footer className="dashboard-footer">
-                ML CONCEPT TUTOR <span>✦</span> BUILT FOR CURIOUS MINDS
+                ML CONCEPT TUTOR <span>✦</span> SDP PROJECT #42
               </footer>
             </>
           )}
@@ -215,106 +702,84 @@ function App() {
         <div className="visual-content">
           <div className="eyebrow">
             <span className="live-dot"></span>
-            INTELLIGENT LEARNING ENVIRONMENT
+            SDP PROJECT #42 • JWT RBAC ENABLED
           </div>
-
           <h1>
             Think deeper.<br />
-            <span>Learn smarter.</span><br />
-            Build intelligence.
+            <span>Worked maths.</span><br />
+            Real intuition.
           </h1>
-
           <p className="hero-description">
-            Explore machine learning through intelligent explanations,
-            interactive concepts and AI-powered learning experiences.
+            Interpret loss curves and confusion matrices with worked formulas,
+            citations from trusted ML notes, and role-gated fine-tuning.
           </p>
-
           <div className="neural-scene">
             <div className="orbit orbit-one"></div>
             <div className="orbit orbit-two"></div>
             <div className="orbit orbit-three"></div>
             <div className="neural-core">
               <span>ML</span>
-              <small>INTELLIGENCE</small>
+              <small>TUTOR #42</small>
             </div>
-            <div className="floating-node node-one">Neural Networks</div>
-            <div className="floating-node node-two">Deep Learning</div>
-            <div className="floating-node node-three">Prediction</div>
-            <div className="floating-node node-four">Algorithms</div>
-            <div className="floating-node node-five">Data Science</div>
+            <div className="floating-node node-one">Loss Curves</div>
+            <div className="floating-node node-two">Confusion Matrix</div>
+            <div className="floating-node node-three">Transformers</div>
+            <div className="floating-node node-four">RAG Citations</div>
+            <div className="floating-node node-five">QLoRA PEFT</div>
           </div>
         </div>
 
         <footer className="visual-footer">
-          <span>01 — LEARN</span>
-          <span>02 — EXPLORE</span>
-          <span>03 — MASTER</span>
+          <span>01 — DIAGNOSE</span>
+          <span>02 — EXPLAIN</span>
+          <span>03 — CITE</span>
         </footer>
       </section>
 
       <section className="login-panel">
         <div className="login-top">
-          <span className="secure-label">
-            <span className="live-dot"></span>
-            YOUR LEARNING SPACE
-          </span>
+          <span className="secure-label"><span className="live-dot"></span> JWT SECURED GATEWAY</span>
           <span className="version-label">PLATFORM v1.0</span>
         </div>
 
         <div className="login-content">
-          <div className="welcome-tag">WELCOME BACK</div>
+          <div className="welcome-tag">DEMO EVALUATOR ACCESS</div>
           <h2>Continue your<br /><span>learning journey.</span></h2>
+          <p className="login-description">Pick a demo role to prefill credentials, then sign in via <code>/auth/login</code>.</p>
 
-          <p className="login-description">
-            Sign in to access your personalized ML learning workspace.
-          </p>
-
-          <form onSubmit={handleLogin}>
-            <label>ACCESS AS</label>
+          <form onSubmit={(e) => void handleLogin(e)}>
+            <label>DEMO ROLE</label>
             <div className="role-options">
-              {(['Learner', 'Faculty', 'Admin'] as Role[]).map((item) => (
+              {(['learner', 'faculty', 'admin'] as Role[]).map((r) => (
                 <button
-                  key={item}
+                  key={r}
                   type="button"
-                  className={role === item ? 'role-button active' : 'role-button'}
-                  onClick={() => setRole(item)}
+                  className={rolePreset === r ? 'role-button active' : 'role-button'}
+                  onClick={() => applyDemoRole(r)}
                 >
-                  {item}
+                  {DEMO_ACCOUNTS[r].label}
                 </button>
               ))}
             </div>
 
             <label htmlFor="email">EMAIL ADDRESS</label>
-            <input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
 
             <label htmlFor="password">PASSWORD</label>
-            <input
-              id="password"
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
 
-            <button className="login-button" type="submit">
-              Enter Workspace <span>↗</span>
+            <button className="login-button" type="submit" disabled={authLoading}>
+              {authLoading ? 'Signing in...' : 'Sign In to Workspace ↗'}
             </button>
           </form>
 
-          {message && <div className="message">{message}</div>}
+          {authError && <div className="message">{authError}</div>}
 
           <div className="login-bottom">
-            <span>AI-POWERED LEARNING</span>
-            <span>BUILT FOR CURIOSITY ✦</span>
+            <span>ARGON2ID + JWT ROTATION</span>
+            <span>SDP #42 ✦</span>
           </div>
         </div>
-
         <div className="panel-decoration">ML.</div>
       </section>
     </main>

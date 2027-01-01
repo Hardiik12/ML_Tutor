@@ -20,17 +20,24 @@ from services.auth.security import (
     verify_dummy_password,
     verify_password,
 )
+from services.auth.progress import (
+    InMemoryProgressStore,
+    LearnerProgressSummary,
+    ProgressEvent,
+    ProgressEventCreate,
+)
 from services.auth.store import (
     InMemoryUserStore,
     RefreshTokenRevocationStore,
     UserRecord,
     should_seed_demo_users,
 )
-from shared.auth_dep.jwt_guard import Role, TokenPayload, get_current_user
+from shared.auth_dep.jwt_guard import Role, TokenPayload, get_current_user, require_faculty, require_learner
 from shared.contracts.mod1_schemas import HealthResponse
 
 user_store = InMemoryUserStore()
 revocation_store = RefreshTokenRevocationStore()
+progress_store = InMemoryProgressStore()
 
 
 def _init_store() -> None:
@@ -213,3 +220,24 @@ async def me(user: TokenPayload = Depends(get_current_user)) -> UserPublic:
         full_name=user.sub,
         role=user.role,
     )
+
+
+@app.get("/progress/me", response_model=LearnerProgressSummary, tags=["progress"])
+async def get_my_progress(user: TokenPayload = Depends(require_learner)) -> LearnerProgressSummary:
+    return progress_store.get_summary(user.sub)
+
+
+@app.post("/progress/events", response_model=ProgressEvent, status_code=status.HTTP_201_CREATED, tags=["progress"])
+async def record_progress_event(
+    payload: ProgressEventCreate,
+    user: TokenPayload = Depends(require_learner),
+) -> ProgressEvent:
+    return progress_store.record(user.sub, payload)
+
+
+@app.get("/progress/learners/{user_id}", response_model=LearnerProgressSummary, tags=["progress"])
+async def get_learner_progress(
+    user_id: str,
+    _reviewer: TokenPayload = Depends(require_faculty),
+) -> LearnerProgressSummary:
+    return progress_store.get_summary(user_id)

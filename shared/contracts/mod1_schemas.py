@@ -77,9 +77,15 @@ class TextDiagnosisRequest(BaseModel):
 
 
 class TextDiagnosisResult(BaseModel):
-    """Structured result for text-based concept diagnosis."""
+    """Structured result for text-based concept diagnosis.
+
+    Includes Problem Statement #42 required keys: `explanation`, `formula`, `worked_steps[]`.
+    """
 
     modality: Literal[ModalityType.TEXT] = ModalityType.TEXT
+    explanation: str = ""
+    formula: str | None = None
+    worked_steps: list[str] = Field(default_factory=list)
     summary: str
     detected_concepts: list[str] = Field(default_factory=list)
     misconceptions: list[str] = Field(default_factory=list)
@@ -167,13 +173,26 @@ class VideoKeyframeNote(BaseModel):
     flagged_issue: str | None = None
 
 
+class MCQItem(BaseModel):
+    """Multiple-choice check question generated from a lecture video."""
+
+    question: str
+    options: list[str] = Field(..., min_length=2)
+    answer_index: int = Field(..., ge=0)
+    explanation: str | None = None
+
+
 class VideoDiagnosisResult(BaseModel):
-    """Structured result for video-based concept diagnosis."""
+    """Structured result for video-based concept diagnosis.
+
+    Includes Problem Statement #42 required keys: `summary`, `mcqs[]`.
+    """
 
     modality: Literal[ModalityType.VIDEO] = ModalityType.VIDEO
     transcript: str | None = None
     keyframes: list[VideoKeyframeNote] = Field(default_factory=list)
     summary: str
+    mcqs: list[MCQItem] = Field(default_factory=list)
     detected_concepts: list[str] = Field(default_factory=list)
     misconceptions: list[str] = Field(default_factory=list)
     severity: DiagnosisSeverity = DiagnosisSeverity.INFO
@@ -205,10 +224,16 @@ class PlotIssue(BaseModel):
 
 
 class PlotDiagnosisResult(BaseModel):
-    """Structured result for plot-based ML diagnosis."""
+    """Structured result for plot-based ML diagnosis.
+
+    Includes Problem Statement #42 required keys: `diagnosis`, `evidence[]`, `suggestions[]`.
+    """
 
     modality: Literal[ModalityType.PLOT] = ModalityType.PLOT
     detected_plot_type: PlotType = PlotType.OTHER
+    diagnosis: str = ""
+    evidence: list[str] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list)
     summary: str
     issues: list[PlotIssue] = Field(default_factory=list)
     recommended_next_steps: list[str] = Field(default_factory=list)

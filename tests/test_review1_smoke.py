@@ -180,10 +180,13 @@ def test_mod1_diagnose_text_endpoint_and_json_errors() -> None:
     resp_video = client.post(
         "/diagnose/video",
         headers={"Authorization": f"Bearer {token}"},
-        json={"video_uri": "s3://bucket/clip.mp4"},
+        json={"video_uri": "s3://bucket/clip.mp4", "topic_hint": "Backpropagation"},
     )
-    assert resp_video.status_code == 501
-    assert resp_video.json()["error"] == "http_error"
+    assert resp_video.status_code == 200
+    video_parsed = DiagnosisResponse.model_validate(resp_video.json())
+    assert video_parsed.modality == ModalityType.VIDEO
+    assert video_parsed.result.summary
+    assert len(video_parsed.result.mcqs) >= 1
 
 
 # ---------------------------------------------------------------------------

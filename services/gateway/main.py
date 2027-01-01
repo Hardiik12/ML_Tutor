@@ -370,6 +370,24 @@ async def proxy_mod3(
     )
 
 
+@app.api_route("/api/progress", methods=PROXY_METHODS, tags=["progress"])
+@app.api_route("/api/progress/{path:path}", methods=PROXY_METHODS, tags=["progress"])
+async def proxy_progress(
+    request: Request,
+    path: str = "",
+    user: TokenPayload = Depends(require_learner),
+) -> Response:
+    base_url = _get_service_url("AUTH_SERVICE_URL", "http://auth:8001")
+    upstream = f"progress/{path}" if path else "progress"
+    return await proxy_request(
+        request=request,
+        service_name="auth",
+        base_url=base_url,
+        upstream_path=upstream,
+        user=user,
+    )
+
+
 @app.api_route("/api/mod4", methods=PROXY_METHODS, tags=["mod4"])
 @app.api_route("/api/mod4/{path:path}", methods=PROXY_METHODS, tags=["mod4"])
 async def proxy_mod4(
@@ -384,4 +402,17 @@ async def proxy_mod4(
         base_url=base_url,
         upstream_path=path,
         user=user,
+    )
+
+
+@app.api_route("/", methods=["GET", "HEAD"], tags=["frontend"])
+@app.api_route("/{path:path}", methods=["GET", "HEAD"], tags=["frontend"])
+async def proxy_frontend(request: Request, path: str = "") -> Response:
+    """Serve the React + Vite frontend through the gateway so only one port is exposed."""
+    base_url = _get_service_url("FRONTEND_SERVICE_URL", "http://frontend:3000")
+    return await proxy_request(
+        request=request,
+        service_name="frontend",
+        base_url=base_url,
+        upstream_path=path,
     )

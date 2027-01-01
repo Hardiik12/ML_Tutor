@@ -1055,3 +1055,57 @@ input:focus {
     font-size: 19px;
   }
 }
+
+/* Interactive tutor panels & citations drawer */
+.api-error-banner {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 107, 107, 0.5);
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffb3b3;
+  font-size: 0.9rem;
+  word-break: break-word;
+}
+.tutor-panel { display: flex; flex-direction: column; gap: 1rem; }
+.tab-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.tab-btn {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.tab-btn.active { border-color: #7c8cff; background: rgba(124, 140, 255, 0.18); }
+.tutor-form { display: flex; flex-direction: column; gap: 0.75rem; max-width: 720px; }
+.tutor-form textarea, .tutor-form input, .tutor-form select {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font-family: inherit;
+}
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.result-card, .citations-drawer {
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+}
+.formula-box {
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.citation-item {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.citation-item small { display: block; opacity: 0.7; margin: 0.2rem 0; }
+.mcq-item { margin-top: 0.75rem; }
