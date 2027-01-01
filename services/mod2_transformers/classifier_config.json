@@ -1,0 +1,31 @@
+{
+  "model_name": "ml-tutor-encoder-concept-classifier",
+  "seed": 42,
+  "labels": [
+    "overfitting_regularization",
+    "bias_variance_tradeoff",
+    "gradient_descent_learning_rate",
+    "backpropagation_gradients",
+    "class_imbalance_metrics",
+    "transformers_attention"
+  ],
+  "vocab_max_size": 4096,
+  "max_seq_len": 128,
+  "d_model": 128,
+  "n_heads": 4,
+  "n_layers": 2,
+  "d_ff": 256,
+  "dropout": 0.15,
+  "pooling": "mean",
+  "batch_size": 8,
+  "epochs": 10,
+  "learning_rate": 0.0005,
+  "weight_decay": 0.01,
+  "warmup_ratio": 0.1,
+  "grad_clip": 1.0,
+  "train_split": 0.7,
+  "val_split": 0.15,
+  "test_split": 0.15,
+  "device": "auto",
+  "output_dir": "checkpoints/mod2_classifier"
+}

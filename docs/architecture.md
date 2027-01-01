@@ -48,8 +48,8 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | `gateway` | `:8000` (only published port) | CORS, JSON error normalization, JWT enforcement, reverse proxy, strips spoofed `X-User-*` headers | Enforces `shared/auth_dep/jwt_guard.py` |
 | `auth` | `auth:8001` | Argon2id password verification, short-lived access + refresh JWT issuing, `/auth/refresh` rotation, `/auth/me` | Public login; refresh token for rotation; access token for `/auth/me` |
-| `mod1_multimodal` | `mod1_multimodal:8002` | Pydantic-validated diagnosis APIs (`text` baseline live; `audio`, `video`, `plot` `501` stubs) | `learner`, `faculty`, `admin` |
-| `mod2_transformers` | `mod2_transformers:8003` | PyTorch causal Transformer baseline config & training pipeline (`config.json`, `train_baseline.py`) | `learner`, `faculty`, `admin` |
+| `mod1_multimodal` | `mod1_multimodal:8002` | Pydantic-validated diagnosis APIs (`text` and `audio` baselines live; `video`, `plot` `501` stubs) | `learner`, `faculty`, `admin` |
+| `mod2_transformers` | `mod2_transformers:8003` | Causal baseline (`config.json`, `train_baseline.py`) + encoder-only concept classifier (`classifier_config.json`, `train_classifier.py`) | `learner`, `faculty`, `admin` |
 | `mod3_rag` | `mod3_rag:8004` | Corpus ingestion, overlapping chunking, ChromaDB / FAISS / local-JSON retrieval with `CitationRef` output | `learner`, `faculty`, `admin` |
 | `mod4_finetune` | `mod4_finetune:8005` | Fine-tuning & evaluation pipeline scaffold | `faculty`, `admin` only (`learner` gets `403`) |
 | `frontend` | `frontend:3000` | Minimal HTTP scaffold serving `/health` (UI framework planned next) | Proxied behind gateway |
@@ -77,6 +77,36 @@ flowchart LR
 | **Mod 3** | RAG knowledge base | Open-licensed ML references (e.g., *Dive into Deep Learning*, *scikit-learn* docs, *CS229* public notes, course handouts, sample corpus) | Recursive/overlapping word chunking (`chunk_size=120`, `overlap=30`), deterministic `source_id` + chunk metadata, persist to `chroma_data` / `faiss_data` | Preserve attribution (`source_id`, `title`, `url`); respect CC-BY / BSD / MIT terms |
 | **Mod 4** | Fine-tuning & eval | Faculty-reviewed prompt/response preference pairs + held-out misconception rubric set | Deduplicate against Mod 2/3 eval splits to prevent leakage | Access restricted to `faculty`/`admin` via gateway RBAC |
 
+### Module 2 Dataset Metadata (`train_classifier.py` & `train_baseline.py`)
+
+| Field | Seed Dataset (Tracked in Code for Smoke Runs) | Planned Expanded Dataset (Reviews 2–3, Outside Git) |
+| :--- | :--- | :--- |
+| **Source** | `builtin_seed_ml_concepts_v1` — original project-authored ML concept queries/answers aligned with Mod 1 & Mod 3 taxonomy | Curated JSONL from open ML course FAQs (*Dive into Deep Learning*, *scikit-learn* docs, *CS229* public notes) + faculty-reviewed anonymized learner queries |
+| **Licence** | Project-original (same licence as repository; zero third-party text copied) | Respect source licences (CC-BY / BSD / MIT) with per-row `source_url` & `licence` attribution |
+| **Size** | **Classifier:** 30 examples across 6 balanced classes (5/class)<br>**Causal LM baseline:** 10 Q/A concept pairs | Target 1,500–3,000+ labeled queries (classifier) and 500–2,000+ curated explanation pairs (causal LM) |
+| **Cleaning** | Strip ASCII control characters (`\x00-\x08`, `\x0b-\x0c`, `\x0e-\x1f`, `\x7f`), collapse repeated whitespace, drop empty rows, validate labels against allowed set, case-insensitive deduplication | Same pipeline plus PII redaction, Unicode normalization, LaTeX block preservation, and near-duplicate filtering |
+| **Split & Reproducibility** | **Classifier:** Configured stratified `70% / 15% / 15%` (`seed=42`; min 1 example/class in val & test, yielding `18 / 6 / 6` on the 30-row seed set) with logged `counts`, `class_counts`, `overlap_count == 0`, and **SHA-256** dataset fingerprint<br>**Causal LM:** Deterministic `80% / 20%` (`seed=42`) | Stratified `70% / 15% / 15%` with frozen SHA-256 manifests and group-aware splitting so paraphrases of the same question do not leak across splits |
+| **Artifacts** | Checkpoints saved under `.gitignore`-d `checkpoints/mod2_classifier/` and `checkpoints/mod2_baseline/` | Versioned externally in object storage / DVC (never committed to Git) |
+
+> **Tokenizer Fit Note:** In `train_classifier.py`, `SimpleWhitespaceTokenizer.fit(...)` is fit **strictly on the `train` split** (never on `val` or `test`) to prevent vocabulary leakage.
+
+### Module 2 Hyperparameter Justification
+
+Both configurations (`config.json` for the causal baseline and `classifier_config.json` for the encoder-only classifier) are sized for reproducible CPU/laptop smoke testing and small-corpus experimentation without overfitting severely or requiring multi-GPU hardware.
+
+| Hyperparameter | Causal (`config.json`) | Classifier (`classifier_config.json`) | Rationale |
+| :--- | :--- | :--- | :--- |
+| **Architecture** | Decoder-style causal mask (`TransformerEncoder` + square subsequent mask) | Bidirectional encoder-only (`TransformerEncoder`, no causal mask) | Next-token Q/A generation requires left-to-right causality; concept classification benefits from full bidirectional context across the entire question. |
+| **Layers (`n_layers`)** | `2` | `2` | Shallow 2-layer stack avoids severe over-parameterization and vanishing gradients on small corpora while still modeling multi-hop token interactions. |
+| **Attention Heads (`n_heads`)** | `4` | `4` | `d_model / n_heads = 32` dims per head — enough subspace diversity to track syntax, negation (e.g., *"not overfitting"*), and ML domain keywords simultaneously. |
+| **Embedding Size (`d_model` / `d_ff`)** | `128` / `256` | `128` / `256` | `2×` FFN expansion (vs. `4×` in BERT-base) cuts parameter count roughly in half for fast CPU iteration while maintaining sufficient capacity for a 6-class taxonomy. |
+| **Context Length (`max_seq_len`)** | `128` | `128` | Learner concept questions and short explanations typically fit within 20–80 words; 128 tokens accommodates context + special tokens without wasting quadratic attention compute. |
+| **Pooling** | LM head over all positions | `"mean"` (supports `"cls"`) | Masked mean pooling aggregates signal across every valid token, which converges more reliably than a single `[CLS]` token when training from scratch on small datasets. |
+| **Learning Rate (`learning_rate`)** | `3e-4` | `5e-4` | Standard AdamW regime for small Transformers trained from scratch; slightly higher (`5e-4`) suits supervised 6-class cross-entropy with linear warmup (`10%`) and cosine decay. |
+| **Batch Size (`batch_size`)** | `8` | `8` | Produces multiple gradient updates per epoch on small splits (e.g., 21–24 train items) while keeping peak CPU/MPS memory minimal. |
+| **Epochs (`epochs`)** | `5` | `10` | Causal LM smoke run checks convergence trend in 5 epochs; classification runs 10 epochs with best-`val_loss` checkpoint selection to avoid keeping an overfit final epoch. |
+| **Dropout & Weight Decay** | `0.10` / `0.01` | `0.15` / `0.01` | Slightly stronger dropout (`0.15`) regularizes the small-sample classifier head against memorizing seed phrasings; `weight_decay=0.01` stabilizes AdamW norms alongside `grad_clip=1.0`. |
+
 ### Leakage & Evaluation Safeguards
 - Separate seed prompts used for RAG corpus authoring from held-out misconception evaluation prompts.
 - Version datasets with SHA-256 manifests before running Review-2/3 training experiments; never commit raw datasets or large binaries to Git.
@@ -91,7 +121,7 @@ flowchart LR
 | **Problem Statement & Scope** | Clear objectives, target users, module boundaries, non-goals | `README.md`, `docs/architecture.md` (§1) | Ready | Refine KPIs with faculty mentor feedback |
 | **System Architecture & Security** | Microservice diagram, private networking, auth/RBAC, secret hygiene | `docker-compose.yml`, `services/gateway/main.py`, `services/auth/`, `shared/auth_dep/jwt_guard.py`, `docs/architecture.md` (§2) | Ready (verified with `pytest`; Docker runtime pending Docker Desktop) | Swap `InMemoryUserStore` for MongoDB (`motor`); add TLS termination & rate limiting |
 | **Dataset & Source Planning** | Source list, preprocessing plan, licensing/PII/leakage controls | `docs/architecture.md` (§3), `services/mod3_rag/sample_corpus/ml_concepts.md` | Ready | Assemble versioned JSONL splits & synthetic plot dataset |
-| **API Contracts & Mod 1 Text Prototype** | Validated Pydantic v2 schemas + working text endpoint + JSON errors | `shared/contracts/mod1_schemas.py`, `services/mod1_multimodal/main.py` | Ready (baseline heuristic diagnosis live; audio/video/plot return `501`) | Wire learned classifier/LLM, Whisper ASR, keyframe VLM, and plot CV pipeline |
-| **Mod 2 Baseline Transformer Setup** | Reproducible PyTorch model + config + training script | `services/mod2_transformers/config.json`, `services/mod2_transformers/train_baseline.py` | Ready (`--dry-run` verified locally; `torch` training runs in PyTorch/Docker env) | Train on curated ML concept JSONL on GPU; record loss/perplexity curves |
+| **API Contracts & Mod 1 Baseline** | Validated Pydantic v2 schemas + working text & audio endpoints + JSON errors | `shared/contracts/mod1_schemas.py`, `services/mod1_multimodal/main.py`, `tests/test_mod1_audio.py` | Ready (`text` & `audio` baselines live; `video`/`plot` return `501`) | Wire learned classifier/LLM, Whisper ASR, keyframe VLM, and plot CV pipeline |
+| **Mod 2 Transformers (Causal + Encoder)** | Reproducible PyTorch causal baseline + encoder-only classifier + rationale | `services/mod2_transformers/config.json`, `train_baseline.py`, `classifier_config.json`, `train_classifier.py`, `docs/architecture.md` (§3) | Ready (`--dry-run` verified locally; `torch` training runs in PyTorch/Docker env) | Train on expanded JSONL splits on GPU; record loss/macro-F1 curves & confusion matrices |
 | **Mod 3 RAG Ingest & Retrieval** | Chunking, ChromaDB/FAISS adapters, cited retrieval results | `services/mod3_rag/ingest_retrieve.py`, `services/mod3_rag/sample_corpus/ml_concepts.md` | Ready (local cosine backend verified via `pytest`; ChromaDB & FAISS adapters included) | Switch default embedder to `sentence-transformers`; wire HTTP endpoint to `chromadb` service |
 | **Testing & Engineering Hygiene** | Automated unit/smoke tests, Conventional Commits, feature branches, clean repo | `tests/test_auth_gateway.py`, `tests/test_review1_smoke.py`, `.gitignore`, `.env.example` | Ready | Add GitHub Actions CI running `pytest` + lint on PRs; run Compose integration tests |
