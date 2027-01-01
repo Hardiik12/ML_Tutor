@@ -99,6 +99,10 @@ def get_current_user(
     except ValueError as exc:
         raise _unauthorized("Token contains an unrecognized role.") from exc
 
+    token_type = raw_claims.get("token_type")
+    if token_type is not None and str(token_type).lower() != "access":
+        raise _unauthorized("Invalid token type; access token required.")
+
     known_keys = {"sub", "role", "email", "iss", "aud", "exp"}
     extra = {k: v for k, v in raw_claims.items() if k not in known_keys}
 
