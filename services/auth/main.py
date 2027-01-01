@@ -6,20 +6,31 @@ from contextlib import asynccontextmanager
 from typing import Any, Literal
 
 import jwt
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from services.auth.security import (
     create_access_token,
     create_refresh_token,
     decode_refresh_token,
+    verify_dummy_password,
     verify_password,
 )
-from services.auth.store import InMemoryUserStore, UserRecord, should_seed_demo_users
+from services.auth.store import (
+    InMemoryUserStore,
+    RefreshTokenRevocationStore,
+    UserRecord,
+    should_seed_demo_users,
+)
 from shared.auth_dep.jwt_guard import Role, TokenPayload, get_current_user
 from shared.contracts.mod1_schemas import HealthResponse
 
 user_store = InMemoryUserStore()
+revocation_store = RefreshTokenRevocationStore()
 
 
 def _init_store() -> None:
@@ -33,7 +44,36 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="ML Tutor — Auth Service", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="ML Tutor — Auth Service", version="0.3.0", lifespan=lifespan)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": "http_error", "detail": exc.detail},
+        headers=getattr(exc, "headers", None),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": "validation_error",
+            "detail": "Request payload failed validation.",
+            "errors": jsonable_encoder(exc.errors()),
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"error": "internal_error", "detail": "An unexpected authentication error occurred."},
+    )
 
 
 class LoginRequest(BaseModel):
@@ -45,6 +85,10 @@ class LoginRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(..., min_length=1)
+
+
+class LogoutResponse(BaseModel):
+    status: Literal["revoked"] = "revoked"
 
 
 class UserPublic(BaseModel):
@@ -92,21 +136,29 @@ def _issue_token_pair(record: UserRecord) -> TokenResponse:
     )
 
 
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 async def health() -> HealthResponse:
-    return HealthResponse(service="auth", version="0.2.0")
+    return HealthResponse(service="auth", version="0.3.0")
 
 
 @app.post("/auth/login", response_model=TokenResponse, tags=["auth"])
 async def login(payload: LoginRequest) -> TokenResponse:
     _init_store()
     record = user_store.get_by_email(payload.email)
-    if record is None or not record.is_active or not verify_password(payload.password, record.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    if record is None:
+        # Uniform Argon2 cost prevents email-enumeration timing leaks.
+        verify_dummy_password(payload.password)
+        raise _unauthorized("Invalid email or password.")
+    if not record.is_active or not verify_password(payload.password, record.password_hash):
+        raise _unauthorized("Invalid email or password.")
     return _issue_token_pair(record)
 
 
@@ -116,27 +168,37 @@ async def refresh(payload: RefreshRequest) -> TokenResponse:
     try:
         claims: dict[str, Any] = decode_refresh_token(payload.refresh_token)
     except jwt.ExpiredSignatureError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token has expired.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+        raise _unauthorized("Refresh token has expired.") from exc
     except jwt.InvalidTokenError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+        raise _unauthorized("Invalid refresh token.") from exc
+
+    jti = claims.get("jti")
+    exp = claims.get("exp")
+    if jti and exp is not None:
+        if not revocation_store.consume(str(jti), int(exp)):
+            raise _unauthorized("Refresh token has been revoked.")
 
     record = user_store.get_by_id(str(claims["sub"]))
     if record is None or not record.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User account not found or inactive.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise _unauthorized("User account not found or inactive.")
 
     return _issue_token_pair(record)
+
+
+@app.post("/auth/logout", response_model=LogoutResponse, tags=["auth"])
+async def logout(payload: RefreshRequest) -> LogoutResponse:
+    try:
+        claims: dict[str, Any] = decode_refresh_token(payload.refresh_token)
+    except jwt.ExpiredSignatureError as exc:
+        raise _unauthorized("Refresh token has expired.") from exc
+    except jwt.InvalidTokenError as exc:
+        raise _unauthorized("Invalid refresh token.") from exc
+
+    jti = claims.get("jti")
+    exp = claims.get("exp")
+    if jti and exp is not None:
+        revocation_store.revoke(str(jti), int(exp))
+    return LogoutResponse()
 
 
 @app.get("/auth/me", response_model=UserPublic, tags=["auth"])

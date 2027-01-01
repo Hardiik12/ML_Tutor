@@ -54,8 +54,10 @@ See [docs/architecture.md](docs/architecture.md) for the full system diagram, da
 | Public Gateway Route | Upstream Service | Required Role(s) |
 | :--- | :--- | :--- |
 | `GET /health` | `gateway` | Public |
+| `GET /health/services` | Internal `/health` fan-out | `admin` |
 | `POST /auth/login` | `auth:8001` | Public |
-| `POST /auth/refresh` | `auth:8001` | Refresh JWT |
+| `POST /auth/refresh` | `auth:8001` | Valid single-use refresh JWT |
+| `POST /auth/logout` | `auth:8001` | Refresh JWT (revokes `jti`) |
 | `GET /auth/me` | `auth:8001` | Any valid access JWT |
 | `/api/mod1/*` | `mod1_multimodal:8002` | `learner`, `faculty`, `admin` |
 | `/api/mod2/*` | `mod2_transformers:8003` | `learner`, `faculty`, `admin` |

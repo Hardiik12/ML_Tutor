@@ -1,8 +1,8 @@
 """Shared FastAPI JWT verification and RBAC guard.
 
-Validates Bearer JWT tokens (401 on missing, malformed, expired, or invalid tokens)
-and enforces role-based access control for learner, faculty, and admin (403 on
-insufficient permissions).
+Validates Bearer JWT tokens (401 on missing, malformed, expired, unsigned, or
+invalid tokens) and enforces role-based access control for learner, faculty,
+and admin (403 on insufficient permissions).
 """
 
 from __future__ import annotations
@@ -18,6 +18,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 _bearer_scheme = HTTPBearer(auto_error=False)
+ALLOWED_JWT_ALGORITHMS = frozenset(
+    {"HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "ES256", "ES384"}
+)
 
 
 class Role(str, Enum):
@@ -37,6 +40,7 @@ class TokenPayload(BaseModel):
     iss: str | None = None
     aud: str | list[str] | None = None
     exp: int | None = None
+    jti: str | None = None
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -50,6 +54,12 @@ def _get_jwt_settings() -> tuple[str, str, str | None, str | None]:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="JWT_SECRET_KEY is not configured on the service.",
+        )
+
+    if algorithm not in ALLOWED_JWT_ALGORITHMS:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Unsupported JWT_ALGORITHM '{algorithm}'.",
         )
 
     return secret_key, algorithm, issuer, audience
@@ -72,7 +82,10 @@ def get_current_user(
 
     secret_key, algorithm, issuer, audience = _get_jwt_settings()
 
-    decode_kwargs: dict[str, Any] = {"algorithms": [algorithm]}
+    decode_kwargs: dict[str, Any] = {
+        "algorithms": [algorithm],
+        "options": {"require": ["exp", "sub"]},
+    }
     if issuer:
         decode_kwargs["issuer"] = issuer
     if audience:
@@ -103,7 +116,7 @@ def get_current_user(
     if token_type is not None and str(token_type).lower() != "access":
         raise _unauthorized("Invalid token type; access token required.")
 
-    known_keys = {"sub", "role", "email", "iss", "aud", "exp"}
+    known_keys = {"sub", "role", "email", "iss", "aud", "exp", "jti"}
     extra = {k: v for k, v in raw_claims.items() if k not in known_keys}
 
     return TokenPayload(
@@ -113,6 +126,7 @@ def get_current_user(
         iss=raw_claims.get("iss"),
         aud=raw_claims.get("aud"),
         exp=raw_claims.get("exp"),
+        jti=raw_claims.get("jti"),
         extra=extra,
     )
 
