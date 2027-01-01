@@ -46,6 +46,8 @@ interface Mod1Response {
     diagnosis?: string
     evidence?: string[]
     suggestions?: string[]
+    severity?: string | null
+    confidence?: number | null
     citations?: CitationRef[]
   }
 }
