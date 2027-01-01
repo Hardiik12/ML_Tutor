@@ -1,0 +1,149 @@
+{
+  "total_questions": 20,
+  "retrieval_hits": 0,
+  "retrieval_hit_rate": 0.0,
+  "faithfulness_score": null,
+  "note": "Retrieval and generation are not connected yet. Faithfulness requires retrieved context and generated answers.",
+  "results": [
+    {
+      "id": 1,
+      "question": "What is machine learning?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 2,
+      "question": "What is supervised learning?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 3,
+      "question": "What is unsupervised learning?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 4,
+      "question": "What is reinforcement learning?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 5,
+      "question": "What is classification in machine learning?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 6,
+      "question": "What is regression?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 7,
+      "question": "What is overfitting?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 8,
+      "question": "What is underfitting?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 9,
+      "question": "What is the bias-variance tradeoff?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 10,
+      "question": "What is a decision tree?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 11,
+      "question": "What is random forest?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 12,
+      "question": "What is gradient descent?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 13,
+      "question": "What is a loss function?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 14,
+      "question": "What is a confusion matrix?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 15,
+      "question": "What is precision?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 16,
+      "question": "What is recall?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 17,
+      "question": "What is the F1 score?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 18,
+      "question": "What is feature scaling?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 19,
+      "question": "What is principal component analysis?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    },
+    {
+      "id": 20,
+      "question": "What is cross-validation?",
+      "retrieval_hit": false,
+      "faithfulness_score": null,
+      "status": "retrieval_not_connected"
+    }
+  ]
+}
