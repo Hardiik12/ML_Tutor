@@ -61,6 +61,15 @@ interface RagAnswerResponse {
   chunks: CitationRef[]
 }
 
+interface ProgressEvent {
+  event_id: string
+  module: string
+  topic: string
+  score: number | null
+  completed: boolean
+  created_at: string
+}
+
 interface ProgressSummary {
   user_id: string
   total_events: number
@@ -68,6 +77,7 @@ interface ProgressSummary {
   modules_practiced: string[]
   topics_mastered: string[]
   average_score: number | null
+  events: ProgressEvent[]
 }
 
 const DEMO_ACCOUNTS: Record<Role, { label: string; email: string; password: string }> = {
@@ -128,6 +138,7 @@ function App() {
 
   const [selectedModule, setSelectedModule] = useState<number | null>(null)
   const [progress, setProgress] = useState<ProgressSummary | null>(null)
+  const [activityOpen, setActivityOpen] = useState(false)
   const [apiError, setApiError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -650,6 +661,51 @@ function App() {
               </section>
 
               <section className="modules-section">
+                <div className="section-heading">
+                  <div>
+                    <span className="dashboard-kicker">LEARNING HISTORY</span>
+                    <h2>Your recent activity</h2>
+                  </div>
+                  <button
+                    className="tab-btn"
+                    type="button"
+                    onClick={() => setActivityOpen((open) => !open)}
+                  >
+                    {activityOpen ? 'Hide activity' : 'View activity'}
+                  </button>
+                </div>
+
+                {activityOpen && (
+                  <div className="result-card activity-table-wrapper">
+                    {(progress?.events ?? []).length === 0 ? (
+                      <p>No learning activity recorded yet. Start a module to see your history.</p>
+                    ) : (
+                      <table className="activity-table">
+                        <thead>
+                          <tr>
+                            <th>Module</th>
+                            <th>Topic</th>
+                            <th>Score</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progress?.events ?? []).slice().reverse().map((event) => (
+                            <tr key={event.event_id}>
+                              <td>{event.module.toUpperCase()}</td>
+                              <td>{event.topic}</td>
+                              <td>{event.score == null ? '—' : `${(event.score * 100).toFixed(0)}%`}</td>
+                              <td>{event.completed ? 'Completed' : 'In progress'}</td>
+                              <td>{new Date(event.created_at).toLocaleString()}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
+
                 <div className="section-heading">
                   <div>
                     <span className="dashboard-kicker">EXPLORE THE PLATFORM</span>
