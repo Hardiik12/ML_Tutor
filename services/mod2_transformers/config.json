@@ -1,0 +1,20 @@
+{
+  "model_name": "ml-tutor-causal-transformer-baseline",
+  "seed": 42,
+  "vocab_max_size": 4096,
+  "max_seq_len": 128,
+  "d_model": 128,
+  "n_heads": 4,
+  "n_layers": 2,
+  "d_ff": 256,
+  "dropout": 0.1,
+  "batch_size": 8,
+  "epochs": 5,
+  "learning_rate": 0.0003,
+  "weight_decay": 0.01,
+  "warmup_ratio": 0.1,
+  "grad_clip": 1.0,
+  "val_split": 0.2,
+  "device": "auto",
+  "output_dir": "checkpoints/mod2_baseline"
+}

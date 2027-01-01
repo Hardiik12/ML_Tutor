@@ -1,0 +1,3 @@
+# Training-only dependencies for services/mod2_transformers/train_baseline.py
+# Install in a GPU/CPU training environment (kept separate from the slim /health container).
+torch>=2.2.0
