@@ -1067,8 +1067,17 @@ input:focus {
   font-size: 0.9rem;
   word-break: break-word;
 }
-.tutor-panel { display: flex; flex-direction: column; gap: 1rem; }
-.tab-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.tutor-panel { display: flex; flex-direction: column; gap: 1rem; max-width: 860px; }
+.tutor-panel .back-button { align-self: flex-start; width: auto; }
+.tutor-panel > .login-button { align-self: flex-start; width: auto; padding-inline: 1.25rem; }
+.form-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  opacity: 0.72;
+}
+.tab-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .tab-btn {
   padding: 0.45rem 0.9rem;
   border-radius: 999px;
@@ -1078,7 +1087,8 @@ input:focus {
   cursor: pointer;
 }
 .tab-btn.active { border-color: #7c8cff; background: rgba(124, 140, 255, 0.18); }
-.tutor-form { display: flex; flex-direction: column; gap: 0.75rem; max-width: 720px; }
+.tutor-form { display: flex; flex-direction: column; gap: 0.75rem; max-width: 760px; }
+.tutor-form .login-button { align-self: flex-start; width: auto; padding-inline: 1.35rem; margin-top: 0; }
 .tutor-form textarea, .tutor-form input, .tutor-form select {
   width: 100%;
   padding: 0.7rem 0.9rem;

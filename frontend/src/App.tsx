@@ -463,37 +463,37 @@ function App() {
 
               <form onSubmit={(e) => void runMod1Diagnosis(e)} className="tutor-form">
                 {mod1Tab === 'text' && (
-                  <textarea value={textQuery} onChange={(e) => setTextQuery(e.target.value)} rows={3} placeholder="Ask an ML concept question..." />
+                  <textarea id="mod1-text-query" name="textQuery" aria-label="ML concept question" value={textQuery} onChange={(e) => setTextQuery(e.target.value)} rows={3} placeholder="Ask an ML concept question..." />
                 )}
                 {mod1Tab === 'audio' && (
                   <>
-                    <input value={audioUri} onChange={(e) => setAudioUri(e.target.value)} placeholder="Audio URI" />
-                    <textarea value={audioTranscript} onChange={(e) => setAudioTranscript(e.target.value)} rows={2} placeholder="Optional pre-transcribed explanation" />
+                    <input id="mod1-audio-uri" name="audioUri" aria-label="Audio URI" value={audioUri} onChange={(e) => setAudioUri(e.target.value)} placeholder="Audio URI" />
+                    <textarea id="mod1-audio-transcript" name="audioTranscript" aria-label="Audio transcript" value={audioTranscript} onChange={(e) => setAudioTranscript(e.target.value)} rows={2} placeholder="Optional pre-transcribed explanation" />
                   </>
                 )}
                 {mod1Tab === 'video' && (
                   <>
-                    <input value={videoUri} onChange={(e) => setVideoUri(e.target.value)} placeholder="Video URI" />
-                    <input value={videoTopic} onChange={(e) => setVideoTopic(e.target.value)} placeholder="Lecture topic hint" />
+                    <input id="mod1-video-uri" name="videoUri" aria-label="Video URI" value={videoUri} onChange={(e) => setVideoUri(e.target.value)} placeholder="Video URI" />
+                    <input id="mod1-video-topic" name="videoTopic" aria-label="Lecture topic hint" value={videoTopic} onChange={(e) => setVideoTopic(e.target.value)} placeholder="Lecture topic hint" />
                   </>
                 )}
                 {mod1Tab === 'plot' && (
                   <>
-                    <select value={plotType} onChange={(e) => setPlotType(e.target.value as 'loss_curve' | 'confusion_matrix')}>
+                    <select id="mod1-plot-type" name="plotType" aria-label="Plot type" value={plotType} onChange={(e) => setPlotType(e.target.value as 'loss_curve' | 'confusion_matrix')}>
                       <option value="loss_curve">Loss Curve (train_loss / val_loss)</option>
                       <option value="confusion_matrix">Confusion Matrix (TP / FP / FN / TN)</option>
                     </select>
                     {plotType === 'loss_curve' ? (
                       <div className="grid-2">
-                        <input value={trainLoss} onChange={(e) => setTrainLoss(e.target.value)} placeholder="train_loss" />
-                        <input value={valLoss} onChange={(e) => setValLoss(e.target.value)} placeholder="val_loss" />
+                        <input id="mod1-train-loss" name="trainLoss" aria-label="Training loss" value={trainLoss} onChange={(e) => setTrainLoss(e.target.value)} placeholder="train_loss" />
+                        <input id="mod1-val-loss" name="valLoss" aria-label="Validation loss" value={valLoss} onChange={(e) => setValLoss(e.target.value)} placeholder="val_loss" />
                       </div>
                     ) : (
                       <div className="grid-2">
-                        <input value={tp} onChange={(e) => setTp(e.target.value)} placeholder="TP" />
-                        <input value={fp} onChange={(e) => setFp(e.target.value)} placeholder="FP" />
-                        <input value={fn} onChange={(e) => setFn(e.target.value)} placeholder="FN" />
-                        <input value={tn} onChange={(e) => setTn(e.target.value)} placeholder="TN" />
+                        <input id="mod1-tp" name="tp" aria-label="True positives" value={tp} onChange={(e) => setTp(e.target.value)} placeholder="TP" />
+                        <input id="mod1-fp" name="fp" aria-label="False positives" value={fp} onChange={(e) => setFp(e.target.value)} placeholder="FP" />
+                        <input id="mod1-fn" name="fn" aria-label="False negatives" value={fn} onChange={(e) => setFn(e.target.value)} placeholder="FN" />
+                        <input id="mod1-tn" name="tn" aria-label="True negatives" value={tn} onChange={(e) => setTn(e.target.value)} placeholder="TN" />
                       </div>
                     )}
                   </>
@@ -511,7 +511,7 @@ function App() {
                       <p><strong>Explanation:</strong> {mod1Result.result.explanation}</p>
                       {mod1Result.result.formula && <pre className="formula-box">{mod1Result.result.formula}</pre>}
                       <strong>Worked Steps:</strong>
-                      <ol>{mod1Result.result.worked_steps?.map((s, i) => <li key={i}>{s}</li>)}</ol>
+                      <ol>{mod1Result.result.worked_steps?.map((s, i) => <li key={i}>{s.replace(/^\d+\.\s*/, '')}</li>)}</ol>
                     </>
                   )}
                   {mod1Result.modality === 'audio' && (
@@ -568,7 +568,7 @@ function App() {
               <span className="dashboard-kicker">MODULE 03 / CITATION-GROUNDED RAG</span>
               <h1>Knowledge Base Q&amp;A</h1>
               <form onSubmit={(e) => void runRagAnswer(e)} className="tutor-form">
-                <input value={ragQuestion} onChange={(e) => setRagQuestion(e.target.value)} placeholder="Ask a question grounded in ML course notes..." />
+                <input id="mod3-rag-question" name="ragQuestion" aria-label="RAG question" value={ragQuestion} onChange={(e) => setRagQuestion(e.target.value)} placeholder="Ask a question grounded in ML course notes..." />
                 <div className="tab-row">
                   <button className="login-button" type="submit" disabled={busy}>
                     {busy ? 'Retrieving...' : 'Ask with Top-5 Citations'}
@@ -659,21 +659,24 @@ function App() {
                 </div>
 
                 <div className="module-grid">
-                  {MODULES.map((m) => (
-                    <button className="module-card" key={m.id} onClick={() => setSelectedModule(m.id)}>
-                      <div className="module-card-top">
-                        <span className="module-icon">{m.icon}</span>
-                        <span className="module-number">0{m.id}</span>
-                      </div>
-                      <span className="module-tag">{m.tag}</span>
-                      <h3>{m.title}</h3>
-                      <p>{m.subtitle}</p>
-                      <div className="module-card-bottom">
-                        <span>Open workspace</span>
-                        <span>↗</span>
-                      </div>
-                    </button>
-                  ))}
+                  {MODULES.map((m) => {
+                    const isRestricted = m.id === 4 && session.user.role === 'learner'
+                    return (
+                      <button className="module-card" key={m.id} onClick={() => setSelectedModule(m.id)}>
+                        <div className="module-card-top">
+                          <span className="module-icon">{m.icon}</span>
+                          <span className="module-number">0{m.id}</span>
+                        </div>
+                        <span className="module-tag">{isRestricted ? '🔒 FACULTY / ADMIN' : m.tag}</span>
+                        <h3>{m.title}</h3>
+                        <p>{m.subtitle}</p>
+                        <div className="module-card-bottom">
+                          <span>{isRestricted ? 'Restricted (test 403)' : 'Open workspace'}</span>
+                          <span>↗</span>
+                        </div>
+                      </button>
+                    )
+                  })}
                 </div>
               </section>
 
@@ -748,8 +751,8 @@ function App() {
           <p className="login-description">Pick a demo role to prefill credentials, then sign in via <code>/auth/login</code>.</p>
 
           <form onSubmit={(e) => void handleLogin(e)}>
-            <label>DEMO ROLE</label>
-            <div className="role-options">
+            <span className="form-label" id="demo-role-label">DEMO ROLE</span>
+            <div className="role-options" role="group" aria-labelledby="demo-role-label">
               {(['learner', 'faculty', 'admin'] as Role[]).map((r) => (
                 <button
                   key={r}
@@ -763,10 +766,10 @@ function App() {
             </div>
 
             <label htmlFor="email">EMAIL ADDRESS</label>
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
 
             <label htmlFor="password">PASSWORD</label>
-            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input id="password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
 
             <button className="login-button" type="submit" disabled={authLoading}>
               {authLoading ? 'Signing in...' : 'Sign In to Workspace ↗'}
