@@ -1173,3 +1173,23 @@ input:focus {
 .mod1-citations {
   margin-top: 1.25rem;
 }
+
+/* Module 1 response source banner */
+.response-source-banner {
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(170, 181, 255, 0.35);
+  background: rgba(124, 140, 255, 0.12);
+  font-size: 0.9rem;
+}
+
+.response-source-banner.source-gemini {
+  border-color: rgba(100, 210, 150, 0.45);
+  background: rgba(70, 190, 130, 0.12);
+}
+
+.response-source-banner.source-baseline {
+  border-color: rgba(170, 181, 255, 0.35);
+  background: rgba(124, 140, 255, 0.12);
+}

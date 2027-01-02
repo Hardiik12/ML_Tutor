@@ -35,6 +35,7 @@ interface MCQItem {
 interface Mod1Response {
   request_id: string
   modality: Mod1Tab
+  response_source?: 'baseline' | 'gemini'
   result: {
     explanation?: string
     formula?: string | null
@@ -591,6 +592,14 @@ function App() {
                       <ul>{mod1Result.result.suggestions?.map((sg, i) => <li key={i}>{sg}</li>)}</ul>
                     </>
                   )}
+                  <div className={`response-source-banner source-${mod1Result.response_source || 'baseline'}`}>
+                    <strong>
+                      {mod1Result.response_source === 'gemini'
+                        ? '✨ Gemini-generated response'
+                        : '📘 Baseline model response'}
+                    </strong>
+                  </div>
+
                   {(mod1Result.result.severity || mod1Result.result.confidence != null) && (
                     <div className="mod1-meta">
                       {mod1Result.result.severity && (

@@ -676,6 +676,7 @@ async def diagnose_text(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_text_diagnosis(payload)
+    response_source = "baseline"
     live = await _try_gemini_json(
         "Return strict JSON with keys explanation (str), formula (str), worked_steps (list[str]) "
         f"teaching this ML question with worked maths:\nQuestion: {payload.query}\nTopic: {payload.topic or ''}"
@@ -689,11 +690,13 @@ async def diagnose_text(
                 "summary": live["explanation"][:200],
             }
         )
+        response_source = "gemini"
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.TEXT,
         user_id=user.sub,
         result=result,
+        response_source=response_source,
     )
 
 
