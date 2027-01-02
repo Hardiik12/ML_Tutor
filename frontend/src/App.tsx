@@ -591,6 +591,36 @@ function App() {
                       <ul>{mod1Result.result.suggestions?.map((sg, i) => <li key={i}>{sg}</li>)}</ul>
                     </>
                   )}
+                  {(mod1Result.result.severity || mod1Result.result.confidence != null) && (
+                    <div className="mod1-meta">
+                      {mod1Result.result.severity && (
+                        <span className={`status-badge severity-${mod1Result.result.severity.toLowerCase()}`}>
+                          Severity: {mod1Result.result.severity}
+                        </span>
+                      )}
+                      {mod1Result.result.confidence != null && (
+                        <span className="status-badge">
+                          Confidence: {(mod1Result.result.confidence * 100).toFixed(0)}%
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {(mod1Result.result.citations ?? []).length > 0 && (
+                    <div className="mod1-citations">
+                      <strong>Sources &amp; References</strong>
+                      {mod1Result.result.citations?.map((citation, index) => (
+                        <div className="citation-item" key={`${citation.source_id}-${index}`}>
+                          <strong>{citation.title || citation.source_id}</strong>
+                          {citation.snippet && <p>{citation.snippet}</p>}
+                          {citation.score != null && (
+                            <small>Relevance: {citation.score.toFixed(2)}</small>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                 </div>
               )}
             </div>

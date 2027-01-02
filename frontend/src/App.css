@@ -1142,3 +1142,34 @@ input:focus {
 .activity-table tr:hover {
   background: rgba(124, 140, 255, 0.08);
 }
+
+/* Module 1 severity, confidence and citations */
+.mod1-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.4rem 0.75rem;
+  border-radius: 20px;
+  border: 1px solid rgba(170, 181, 255, 0.35);
+  background: rgba(124, 140, 255, 0.12);
+  font-size: 0.85rem;
+}
+
+.severity-high {
+  border-color: rgba(255, 100, 100, 0.5);
+  background: rgba(255, 70, 70, 0.15);
+}
+
+.severity-medium {
+  border-color: rgba(255, 190, 80, 0.5);
+  background: rgba(255, 190, 80, 0.12);
+}
+
+.mod1-citations {
+  margin-top: 1.25rem;
+}
