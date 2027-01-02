@@ -162,6 +162,8 @@ function App() {
   const [fp, setFp] = useState('4')
   const [fn, setFn] = useState('8')
   const [tn, setTn] = useState('986')
+  const [plotImagePreview, setPlotImagePreview] = useState('')
+  const [plotImageName, setPlotImageName] = useState('')
   const [mod1Result, setMod1Result] = useState<Mod1Response | null>(null)
 
   // Mod 3 state
@@ -547,6 +549,42 @@ function App() {
                 )}
                 {mod1Tab === 'plot' && (
                   <>
+                  
+                    <div className="plot-upload-zone">
+                      <label htmlFor="plot-image-input">
+                        Select or drop a PNG/JPG plot image
+                      </label>
+                      <input
+                        id="plot-image-input"
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (!file) return
+                          if (!['image/png', 'image/jpeg'].includes(file.type)) {
+                            setApiError('Select a PNG or JPG image.')
+                            return
+                          }
+                          setApiError('')
+                          setPlotImageName(file.name)
+                          const reader = new FileReader()
+                          reader.onload = () => setPlotImagePreview(String(reader.result))
+                          reader.readAsDataURL(file)
+                        }}
+                      />
+                      {plotImagePreview && (
+                        <div className="plot-preview">
+                          <p>{plotImageName}</p>
+                          <img src={plotImagePreview} alt="Plot preview" />
+                          <button type="button" onClick={() => {
+                            setPlotImagePreview('')
+                            setPlotImageName('')
+                          }}>Remove image</button>
+                        </div>
+                      )}
+                    </div>
+
+                  
                     <select value={plotType} onChange={(e) => setPlotType(e.target.value as 'loss_curve' | 'confusion_matrix')}>
                       <option value="loss_curve">Loss Curve (train_loss / val_loss)</option>
                       <option value="confusion_matrix">Confusion Matrix (TP / FP / FN / TN)</option>

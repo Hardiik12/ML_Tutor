@@ -1193,3 +1193,31 @@ input:focus {
   border-color: rgba(170, 181, 255, 0.35);
   background: rgba(124, 140, 255, 0.12);
 }
+
+.plot-upload-zone {
+  border: 2px dashed #8290b8;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.plot-upload-zone label {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.plot-preview {
+  margin-top: 16px;
+}
+
+.plot-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 12px auto;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
