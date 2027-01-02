@@ -155,3 +155,51 @@ Both configurations (`config.json` for the causal baseline and `classifier_confi
 - Leakage validation: performed using the Module 4 dry-run harness.
 
 GPU-based QLoRA training remains deferred until suitable GPU access is available. Dry-run validation does not represent completed model training.
+
+## Module 3 Knowledge Base Expansion
+
+### Knowledge-base contents
+
+The knowledge base contains eight files:
+
+- `machine_learning_basics.md`
+- `metrics_formulas.csv`
+- `solved_problems.json`
+- `loss_curve_interpretation.md`
+- `confusion_matrix_metrics.md`
+- `regularization_l1_l2.md`
+- `transformers_attention.md`
+- `rag_and_peft.md`
+
+The five new Markdown notes contain original ML Tutor educational
+content dedicated under CC0-1.0. Each note records its reference
+title, URL and reference project's licence. Reference licences
+describe the referenced projects; they do not replace the CC0
+licence of the original notes.
+
+### Retrieval configuration
+
+- Backend: local hashed TF-IDF, 2048 dimensions.
+- Retrieval: top-k = 5.
+- Chunk size: 80.
+- Chunk overlap: 20.
+- Minimum relevance score: 0.18.
+- Supported corpus formats include Markdown, JSON and CSV.
+
+### Latest RAG evaluation
+
+Evaluation performed offline using 20 in-domain questions
+and five out-of-domain abstention checks.
+
+| Metric | Result |
+|---|---:|
+| Documents indexed | 73 |
+| Chunks indexed | 74 |
+| In-domain retrieval hits | 20/20 |
+| Retrieval hit rate | 1.00 |
+| Mean keyword recall | 0.82 |
+| Faithfulness score | 1.00 |
+| OOD abstention rate | 1.00 |
+| OOD checks passed | 5/5 |
+
+Report: `docs/rag_eval_report.json`.
