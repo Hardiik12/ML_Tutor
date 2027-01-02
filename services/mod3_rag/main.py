@@ -12,12 +12,13 @@ import re
 from pathlib import Path
 from typing import Any
 
-import httpx
 from fastapi import Depends, FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from services.mod3_rag.ingest_retrieve import (
@@ -84,7 +85,7 @@ class RetrieveRequest(BaseModel):
 
 
 class AnswerRequest(RetrieveRequest):
-    use_llm: bool = True
+    max_sentences: int = Field(default=3, ge=1, le=6)
 
 
 def _get_rag_store():
@@ -115,58 +116,44 @@ def _load_all_corpus_docs() -> list[tuple[str, str, str]]:
     return docs
 
 
-def _synthesize_extractive_answer(citations: list[dict[str, Any]]) -> str:
-    """Compose a concise grounded answer strictly from retrieved snippets."""
-    parts: list[str] = []
-    for idx, cite in enumerate(citations[:3], start=1):
+def _synthesize_sklearn_extractive_answer(
+    question: str,
+    citations: list[dict[str, Any]],
+    max_sentences: int = 3,
+) -> str:
+    """Rank sentences from retrieved chunks using scikit-learn TF-IDF cosine similarity."""
+    candidates: list[tuple[str, str, int]] = []
+    for idx, cite in enumerate(citations[:5], start=1):
         snippet = str(cite.get("snippet") or "").strip()
-        if not snippet:
-            continue
-        first_sentences = _SENTENCE_SPLIT_RE.split(snippet)[:2]
-        text = " ".join(s.strip() for s in first_sentences if s.strip())
-        if text:
-            parts.append(f"{text} [{idx}: {cite['source_id']}]")
-    return " ".join(parts)
+        source_id = str(cite.get("source_id") or "")
+        for sent in _SENTENCE_SPLIT_RE.split(snippet):
+            clean = sent.strip()
+            if clean:
+                candidates.append((clean, source_id, idx))
 
+    if not candidates:
+        return ""
 
-async def _generate_gemini_grounded_answer(question: str, citations: list[dict[str, Any]]) -> str | None:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return None
-    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
-    context = "\n\n".join(
-        f"[{i}] ({c['source_id']} — {c.get('title') or 'Source'}): {c.get('snippet') or ''}"
-        for i, c in enumerate(citations, start=1)
-    )
-    prompt = (
-        "Answer the ML learner's question using ONLY the numbered sources below. "
-        "Cite source numbers like [1] after supported claims. If sources do not answer the question, say so.\n\n"
-        f"Question: {question}\n\nSources:\n{context}"
-    )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    texts = [c[0] for c in candidates]
+    vectorizer = TfidfVectorizer(lowercase=True, ngram_range=(1, 2), sublinear_tf=True, stop_words="english")
     try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post(
-                url,
-                params={"key": api_key},
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-            )
-            if resp.status_code != 200:
-                return None
-            data = resp.json()
-            candidates = data.get("candidates") or []
-            if not candidates:
-                return None
-            parts = candidates[0].get("content", {}).get("parts") or []
-            text = "".join(str(p.get("text", "")) for p in parts).strip()
-            return text or None
-    except httpx.RequestError:
-        return None
+        mat = vectorizer.fit_transform(texts + [question])
+        sims = cosine_similarity(mat[-1:], mat[:-1]).flatten().tolist()
+    except ValueError:
+        sims = [1.0] * len(texts)
+
+    ranked_indices = sorted(range(len(candidates)), key=lambda i: sims[i], reverse=True)[:max_sentences]
+    # Keep document relevance order among selected sentences for cleaner reading.
+    chosen = sorted(ranked_indices)
+    return " ".join(
+        f"{candidates[i][0]} [{candidates[i][2]}: {candidates[i][1]}]"
+        for i in chosen
+    )
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 async def health() -> HealthResponse:
-    return HealthResponse(service="mod3_rag", version="0.3.0")
+    return HealthResponse(service="mod3_rag", version="0.4.0")
 
 
 @app.post("/ingest", tags=["rag"])
@@ -247,16 +234,13 @@ async def answer_question(
         }
 
     citations = retrieval["citations"]
-    generated: str | None = None
-    provider = "extractive_grounded_baseline"
-    if request.use_llm:
-        generated = await _generate_gemini_grounded_answer(request.question, citations)
-        if generated:
-            provider = "gemini"
-
-    answer_text = generated or _synthesize_extractive_answer(citations)
+    answer_text = _synthesize_sklearn_extractive_answer(
+        request.question,
+        citations,
+        max_sentences=request.max_sentences,
+    )
     return {
         **retrieval,
         "answer": answer_text,
-        "provider": provider,
+        "provider": "scikit_learn_extractive",
     }

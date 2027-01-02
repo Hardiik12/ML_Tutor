@@ -114,6 +114,20 @@ def test_mod3_mixed_format_ingestion_csv_json_jsonl_html(tmp_path: Path) -> None
     assert "page.html" in source_ids
 
 
+def test_mod1_sklearn_engine_and_zero_gemini() -> None:
+    from services.mod1_multimodal.sklearn_engine import classify_ml_concept
+
+    label, conf, scores = classify_ml_concept("Why does validation loss diverge upward while train loss falls?")
+    assert label == "overfitting_regularization"
+    assert 0.0 < conf <= 1.0
+    assert abs(sum(scores.values()) - 1.0) < 0.02
+
+    mod1_src = (REPO_ROOT / "services" / "mod1_multimodal" / "main.py").read_text(encoding="utf-8").lower()
+    mod3_src = (REPO_ROOT / "services" / "mod3_rag" / "main.py").read_text(encoding="utf-8").lower()
+    assert "gemini" not in mod1_src
+    assert "gemini" not in mod3_src
+
+
 def test_mod3_rag_eval_report_strict_metrics() -> None:
     report = json.loads((REPO_ROOT / "docs" / "rag_eval_report.json").read_text(encoding="utf-8"))
     assert set(report["source_formats"]) >= {".csv", ".json", ".md"}

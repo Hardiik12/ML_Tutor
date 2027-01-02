@@ -44,7 +44,6 @@ def _configure_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("JWT_AUDIENCE", TEST_AUDIENCE)
     monkeypatch.setenv("RAG_BACKEND", "local")
     monkeypatch.setenv("RAG_PERSIST_DIR", str(tmp_path / "rag_api_idx"))
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     progress_store.clear()
     user_store.seed_demo_users()
 
@@ -214,6 +213,7 @@ def test_mod3_api_auth_answer_and_abstention() -> None:
     assert body["grounded"] is True
     assert body["abstained"] is False
     assert len(body["citations"]) >= 1
+    assert body["provider"] == "scikit_learn_extractive"
     assert body["answer"]
 
     abstain = client.post(

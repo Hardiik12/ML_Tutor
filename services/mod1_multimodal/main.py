@@ -8,26 +8,24 @@ exact Problem Statement #42 JSON contracts plus consistent JSON errors
 - Video: { summary, mcqs[], ... }
 - Image: { diagnosis, evidence[], suggestions[], ... }
 
-Uses Gemini REST API when GEMINI_API_KEY is configured and falls back cleanly
-to deterministic worked-math baselines when running offline/in CI.
+Uses an offline scikit-learn pipeline (`TfidfVectorizer` + `LogisticRegression`
+and TF-IDF cosine similarity via `services/mod1_multimodal/sklearn_engine.py`)
+with zero external API calls.
 """
 
 from __future__ import annotations
 
-import json
-import os
 import re
 import uuid
 from dataclasses import dataclass
-from typing import Any
 
-import httpx
 from fastapi import Depends, FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from services.mod1_multimodal.sklearn_engine import classify_ml_concept, rank_texts_by_tfidf
 from shared.auth_dep.jwt_guard import TokenPayload, require_learner
 from shared.contracts.mod1_schemas import (
     AudioDiagnosisRequest,
@@ -262,48 +260,26 @@ async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSO
     )
 
 
-async def _try_gemini_json(prompt: str) -> dict[str, Any] | None:
-    """Optional live Gemini API JSON helper (active when GEMINI_API_KEY is set)."""
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return None
-    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post(
-                url,
-                params={"key": api_key},
-                json={
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"responseMimeType": "application/json"},
-                },
-            )
-            if resp.status_code != 200:
-                return None
-            parts = (resp.json().get("candidates") or [{}])[0].get("content", {}).get("parts") or []
-            raw_text = "".join(str(p.get("text", "")) for p in parts).strip()
-            return json.loads(raw_text) if raw_text else None
-    except (httpx.RequestError, ValueError, KeyError, IndexError):
-        return None
-
-
 # ---------------------------------------------------------------------------
-# Baseline Worked-Math Pipelines
+# Offline scikit-learn Worked-Math Pipelines
 # ---------------------------------------------------------------------------
 def run_baseline_text_diagnosis(payload: TextDiagnosisRequest) -> TextDiagnosisResult:
-    """Return validated TextDiagnosisResult including explanation, formula, and worked_steps[]."""
-    combined_text = " ".join(part for part in (payload.topic, payload.query, payload.context) if part).lower()
+    """Classify and diagnose with scikit-learn TF-IDF + LogisticRegression and worked maths."""
+    combined_text = " ".join(part for part in (payload.topic, payload.query, payload.context) if part).strip()
+    combined_lower = combined_text.lower()
+    rule_by_concept = {r.concept: r for r in _BASELINE_RULES}
 
+    predicted_label, ml_confidence, _probs = classify_ml_concept(combined_text)
     matched_rules: list[_ConceptRule] = []
     misconceptions: list[str] = []
     next_steps: list[str] = []
     citations: list[CitationRef] = []
     max_severity = DiagnosisSeverity.INFO
 
+    # First check direct rule keyword / misconception triggers (preserves multi-concept detection).
     for rule in _BASELINE_RULES:
-        keyword_match = any(kw in combined_text for kw in rule.keywords)
-        trigger_match = any(trig in combined_text for trig in rule.misconception_triggers)
+        keyword_match = any(kw in combined_lower for kw in rule.keywords)
+        trigger_match = any(trig in combined_lower for trig in rule.misconception_triggers)
         if not (keyword_match or trigger_match):
             continue
         matched_rules.append(rule)
@@ -313,7 +289,7 @@ def run_baseline_text_diagnosis(payload: TextDiagnosisRequest) -> TextDiagnosisR
                 source_id=rule.source_id,
                 title=rule.source_title,
                 snippet=rule.snippet,
-                score=0.9 if trigger_match else 0.72,
+                score=round(max(0.55, ml_confidence), 4) if rule.concept == predicted_label else 0.72,
             )
         )
         if trigger_match:
@@ -321,9 +297,27 @@ def run_baseline_text_diagnosis(payload: TextDiagnosisRequest) -> TextDiagnosisR
             if _SEVERITY_RANK[rule.severity] > _SEVERITY_RANK[max_severity]:
                 max_severity = rule.severity
 
+    # If keywords didn't catch phrasing, route via scikit-learn predicted class (threshold >= 0.25).
+    if not matched_rules and predicted_label in rule_by_concept and ml_confidence >= 0.25:
+        sk_rule = rule_by_concept[predicted_label]
+        matched_rules.append(sk_rule)
+        next_steps.append(sk_rule.next_step)
+        citations.append(
+            CitationRef(
+                source_id=sk_rule.source_id,
+                title=sk_rule.source_title,
+                snippet=sk_rule.snippet,
+                score=round(ml_confidence, 4),
+            )
+        )
+
+    # Promote scikit-learn top match when it matches one of the detected rules.
+    if matched_rules and predicted_label in {r.concept for r in matched_rules}:
+        matched_rules.sort(key=lambda r: 0 if r.concept == predicted_label else 1)
+
     if not matched_rules:
         msg = (
-            "No specific rubric rule matched this query yet. Include ML concepts such as "
+            "No specific ML concept matched with sufficient confidence yet. Include ML concepts such as "
             "overfitting, bias-variance, learning rate, backpropagation, confusion matrix/F1, or attention."
         )
         return TextDiagnosisResult(
@@ -342,26 +336,43 @@ def run_baseline_text_diagnosis(payload: TextDiagnosisRequest) -> TextDiagnosisR
                 "Query Module 3 RAG for cited lecture notes.",
             ],
             severity=DiagnosisSeverity.INFO,
-            confidence=0.35,
+            confidence=round(max(0.2, ml_confidence), 4),
             citations=[],
         )
 
     primary = matched_rules[0]
     detected_concepts = [r.concept for r in matched_rules]
+    # Rank citations by scikit-learn TF-IDF cosine similarity against the query.
+    ranked_idx = rank_texts_by_tfidf(
+        combined_text,
+        [f"{c.title} {c.snippet}" for c in citations],
+        top_k=len(citations),
+    )
+    if ranked_idx:
+        reordered: list[CitationRef] = []
+        seen: set[int] = set()
+        for idx, sim in ranked_idx:
+            seen.add(idx)
+            reordered.append(citations[idx].model_copy(update={"score": round(min(1.0, max(citations[idx].score, sim)), 4)}))
+        for idx, cite in enumerate(citations):
+            if idx not in seen:
+                reordered.append(cite)
+        citations = reordered
+
     if misconceptions:
         summary = (
-            f"Baseline diagnostic flagged {len(misconceptions)} potential misconception(s) "
+            f"scikit-learn diagnostic flagged {len(misconceptions)} potential misconception(s) "
             f"across: {', '.join(detected_concepts)}."
         )
-        confidence = 0.8
+        confidence = round(min(0.98, max(0.75, ml_confidence)), 4)
     else:
         summary = (
-            f"Identified ML concept(s): {', '.join(detected_concepts)}. "
-            "No common misconception phrase triggered by baseline rules."
+            f"Identified ML concept(s) via scikit-learn: {', '.join(detected_concepts)}. "
+            "No common misconception phrase triggered."
         )
         if _SEVERITY_RANK[max_severity] < _SEVERITY_RANK[DiagnosisSeverity.LOW]:
             max_severity = DiagnosisSeverity.LOW
-        confidence = 0.65
+        confidence = round(max(0.45, ml_confidence), 4)
 
     explanation = primary.explanation
     if misconceptions:
@@ -636,18 +647,20 @@ def run_baseline_plot_diagnosis(payload: PlotDiagnosisRequest) -> PlotDiagnosisR
         )
         confidence = 0.86
     else:
+        predicted_label, ml_conf, _ = classify_ml_concept(f"{payload.image_uri} {payload.learner_question or ''}")
         diagnosis = (
-            f"Visual plot '{payload.image_uri}' accepted ({detected_type.value}); "
-            "attach vision API key (GEMINI_API_KEY) or structured metrics_context for quantitative diagnosis."
+            f"Visual plot '{payload.image_uri}' accepted ({detected_type.value}; offline scikit-learn topic: "
+            f"{predicted_label}). Provide structured metrics_context for exact quantitative math diagnosis."
         )
         evidence.append(f"Image URI validated: {payload.image_uri} ({payload.mime_type}).")
+        evidence.append(f"Offline scikit-learn classifier matched '{predicted_label}' (confidence={ml_conf:.2f}).")
         suggestions.extend(
             [
                 "Supply metrics_context (train_loss/val_loss or tp/fp/fn/tn) for exact worked calculations.",
-                "Set GEMINI_API_KEY on mod1_multimodal for live visual curve inspection.",
+                "Export plot summary statistics from training logs for automated offline diagnosis.",
             ]
         )
-        confidence = 0.35
+        confidence = round(max(0.35, ml_conf), 4)
 
     return PlotDiagnosisResult(
         detected_plot_type=detected_type,
@@ -667,7 +680,7 @@ def run_baseline_plot_diagnosis(payload: PlotDiagnosisRequest) -> PlotDiagnosisR
 # ---------------------------------------------------------------------------
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 async def health() -> HealthResponse:
-    return HealthResponse(service="mod1_multimodal", version="0.4.0")
+    return HealthResponse(service="mod1_multimodal", version="0.5.0")
 
 
 @app.post("/diagnose/text", response_model=DiagnosisResponse, tags=["diagnosis"])
@@ -676,19 +689,6 @@ async def diagnose_text(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_text_diagnosis(payload)
-    live = await _try_gemini_json(
-        "Return strict JSON with keys explanation (str), formula (str), worked_steps (list[str]) "
-        f"teaching this ML question with worked maths:\nQuestion: {payload.query}\nTopic: {payload.topic or ''}"
-    )
-    if live and isinstance(live.get("explanation"), str) and isinstance(live.get("worked_steps"), list):
-        result = result.model_copy(
-            update={
-                "explanation": live["explanation"],
-                "formula": str(live.get("formula") or result.formula or ""),
-                "worked_steps": [str(s) for s in live["worked_steps"]],
-                "summary": live["explanation"][:200],
-            }
-        )
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.TEXT,
@@ -703,18 +703,6 @@ async def diagnose_audio(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_audio_diagnosis(payload)
-    if payload.transcript:
-        live = await _try_gemini_json(
-            "Return strict JSON with keys transcript (str) and gaps (list[str]) identifying "
-            f"ML concept gaps in this spoken transcript:\n{payload.transcript}"
-        )
-        if live and isinstance(live.get("transcript"), str) and isinstance(live.get("gaps"), list):
-            result = result.model_copy(
-                update={
-                    "transcript": live["transcript"],
-                    "gaps": [str(g) for g in live["gaps"]],
-                }
-            )
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.AUDIO,
@@ -729,17 +717,6 @@ async def diagnose_video(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_video_diagnosis(payload)
-    live = await _try_gemini_json(
-        "Return strict JSON with keys summary (str) and mcqs (list of {question, options, answer_index, explanation}) "
-        f"for an ML lecture on topic: {payload.topic_hint or payload.video_uri}"
-    )
-    if live and isinstance(live.get("summary"), str) and isinstance(live.get("mcqs"), list):
-        try:
-            validated_mcqs = [MCQItem.model_validate(item) for item in live["mcqs"]]
-            if validated_mcqs:
-                result = result.model_copy(update={"summary": live["summary"], "mcqs": validated_mcqs})
-        except Exception:
-            pass
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.VIDEO,
@@ -754,26 +731,6 @@ async def diagnose_plot(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_plot_diagnosis(payload)
-    live = await _try_gemini_json(
-        "Return strict JSON with keys diagnosis (str), evidence (list[str]), suggestions (list[str]) "
-        f"interpreting an ML {result.detected_plot_type.value} plot.\n"
-        f"Metrics context: {json.dumps(payload.metrics_context or {})}\nQuestion: {payload.learner_question or ''}"
-    )
-    if (
-        live
-        and isinstance(live.get("diagnosis"), str)
-        and isinstance(live.get("evidence"), list)
-        and isinstance(live.get("suggestions"), list)
-    ):
-        result = result.model_copy(
-            update={
-                "diagnosis": live["diagnosis"],
-                "evidence": [str(e) for e in live["evidence"]],
-                "suggestions": [str(s) for s in live["suggestions"]],
-                "summary": live["diagnosis"],
-                "recommended_next_steps": [str(s) for s in live["suggestions"]],
-            }
-        )
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.PLOT,

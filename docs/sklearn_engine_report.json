@@ -1,0 +1,26 @@
+{
+  "model": "scikit-learn Pipeline(TfidfVectorizer(1-2gram, sublinear_tf) + LogisticRegression(alpha=0.25 / C=4.0))",
+  "dataset_source": "services/mod2_transformers/datasets/classifier_dataset.jsonl",
+  "total_rows": 120,
+  "classes": [
+    "backpropagation_gradients",
+    "bias_variance_tradeoff",
+    "class_imbalance_metrics",
+    "gradient_descent_learning_rate",
+    "overfitting_regularization",
+    "transformers_attention"
+  ],
+  "splits": {
+    "train": 84,
+    "val": 18,
+    "test": 18
+  },
+  "val_accuracy": 0.7778,
+  "val_macro_f1": 0.7706,
+  "test_accuracy": 0.7222,
+  "test_macro_f1": 0.6968,
+  "cv_5fold_accuracy_mean": 0.7583,
+  "cv_5fold_accuracy_std": 0.0808,
+  "cv_5fold_macro_f1_mean": 0.7586,
+  "cv_5fold_macro_f1_std": 0.08
+}

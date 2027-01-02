@@ -25,6 +25,7 @@ flowchart LR
 Design & evaluation assets:
 - **[docs/architecture.md](docs/architecture.md)** — scope, RBAC matrix, Module 2 dataset metadata & hyperparameter justifications, rubric mapping, and viva summary.
 - **[docs/architecture.png](docs/architecture.png)** / **[docs/ML_Tutor_Demo.pptx](docs/ML_Tutor_Demo.pptx)** — diagram and demo slide deck.
+- **[docs/sklearn_engine_report.json](docs/sklearn_engine_report.json)** — offline `scikit-learn` (`TfidfVectorizer` 1–2 gram + `LogisticRegression`) evaluation on the 120-row dataset (`val_accuracy: 0.7778`, `test_accuracy: 0.7222`, `test_macro_f1: 0.6968`, 5-fold CV `0.7583 ± 0.0808`).
 - **[docs/mod2_training_report.md](docs/mod2_training_report.md)** / **[docs/mod2_training_report.json](docs/mod2_training_report.json)** — measured CPU PyTorch `2.2.2` training/eval/sampling report across all three Module 2 Transformer families (`120`/`48`/`30` project-original JSONL rows).
 - **[docs/rag_eval_report.json](docs/rag_eval_report.json)** — 20-question RAG evaluation + 5 out-of-domain abstention checks across mixed sources (`.csv`, `.json`, `.md`): `retrieval_hit_rate: 1.0`, `mean_keyword_recall: 0.8325`, extractive `faithfulness_score: 1.0`, `out_of_domain_abstention_rate: 1.0` (`min_score: 0.18`).
 - **[services/mod4_finetune/MODEL_SELECTION.md](services/mod4_finetune/MODEL_SELECTION.md)** — offline model selection rationale (`Qwen/Qwen2.5-3B-Instruct`, Apache-2.0).
@@ -50,7 +51,7 @@ Design & evaluation assets:
 ├── services/
 │   ├── gateway/                         # ONLY public port; RBAC proxy, /api/progress, / -> frontend
 │   ├── auth/                            # Argon2id auth, refresh rotation, logout & progress API
-│   ├── mod1_multimodal/main.py          # Text, Audio, Video & Plot diagnosis (Gemini optional)
+│   ├── mod1_multimodal/                 # Text, Audio, Video & Plot diagnosis (offline scikit-learn)
 │   ├── mod2_transformers/               # Datasets, API (/report /classify /generate-question /summarise) & 3 trainers
 │   ├── mod3_rag/                        # Multi-format RAG (.md/.txt/.json/.jsonl/.csv/.html/.pdf) + ChromaDB/FAISS/local
 │   └── mod4_finetune/                   # Offline QLoRA trainer, pred generator & 24-case eval runner
@@ -115,7 +116,7 @@ Design & evaluation assets:
 ## Local Verification Commands
 
 ```bash
-# Python tests (latest local run: 54 passed, 4 skipped without torch/chromadb/faiss in Py3.13 .venv)
+# Python tests (latest local run: 55 passed, 4 skipped without torch/chromadb/faiss in Py3.13 .venv)
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -p no:cacheprovider -v
 
 # Frontend build & lint
@@ -140,7 +141,7 @@ cd frontend && npm ci && npm run build && npm run lint
 | Area | Status | Details |
 | :--- | :--- | :--- |
 | Auth, Progress & Gateway | Ready | Argon2id, refresh rotation, logout revocation, per-learner progress RBAC, security headers, SPA proxy |
-| Mod 1 (Multimodal) | Ready (offline + optional Gemini) | Text (`explanation`/`formula`/`worked_steps[]`), Audio (`transcript`/`gaps[]`), Video (`summary`/`mcqs[]`), Plot (`diagnosis`/`evidence[]`/`suggestions[]`) |
+| Mod 1 (Multimodal) | Ready (offline `scikit-learn`) | Zero external APIs; `TfidfVectorizer` + `LogisticRegression` (`0.7222` test acc, `0.7583` 5-fold CV) + worked maths across all 4 modalities |
 | Mod 2 (Transformers) | Ready (trained on CPU) | JWT API (`/report`, `/classify`, `/generate-question`, `/summarise`); encoder (`0.3333` acc / `0.2457` macro-F1), decoder QGen (`test_ppl=81.81`, `q_valid=0.6667`, `distinct_1=0.90` + sampling tests), seq2seq summariser (`test_ppl=614.10`, `token_f1=0.0165`) |
 | Mod 3 (RAG) | Ready | Mixed `.md`/`.txt`/`.json`/`.jsonl`/`.csv`/`.html`/optional `.pdf`; ChromaDB/FAISS/local (`dim=2048`, `min_score=0.18`), `top_k=5`, `20/20` hit rate, `0.8325` recall, `1.0` extractive faithfulness, `5/5` OOD abstentions |
 | Mod 4 (Fine-tuning) | Ready (`--dry-run`) | `Qwen/Qwen2.5-3B-Instruct` config, QLoRA trainer, `generate_eval_preds.py` & 24-case comparison runner *(GPU run pending)* |
