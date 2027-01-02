@@ -251,4 +251,5 @@ class DiagnosisResponse(BaseModel):
     modality: ModalityType
     user_id: str
     result: TextDiagnosisResult | AudioDiagnosisResult | VideoDiagnosisResult | PlotDiagnosisResult
+    response_source: Literal["scikit_learn", "huggingface_whisper", "baseline"] = "scikit_learn"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

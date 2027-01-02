@@ -705,6 +705,7 @@ async def diagnose_text(
         modality=ModalityType.TEXT,
         user_id=user.sub,
         result=result,
+        response_source="scikit_learn",
     )
 
 
@@ -714,11 +715,13 @@ async def diagnose_audio(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_audio_diagnosis(payload)
+    source = "huggingface_whisper" if (result.summary or "").startswith("[Transcribed via ") else "scikit_learn"
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.AUDIO,
         user_id=user.sub,
         result=result,
+        response_source=source,
     )
 
 

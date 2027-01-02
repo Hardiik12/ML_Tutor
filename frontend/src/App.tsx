@@ -35,6 +35,7 @@ interface MCQItem {
 interface Mod1Response {
   request_id: string
   modality: Mod1Tab
+  response_source?: 'scikit_learn' | 'huggingface_whisper' | 'baseline'
   result: {
     explanation?: string
     formula?: string | null
@@ -161,6 +162,15 @@ function App() {
   const [fp, setFp] = useState('4')
   const [fn, setFn] = useState('8')
   const [tn, setTn] = useState('986')
+  const [plotImagePreview, setPlotImagePreview] = useState('')
+  const [plotImageName, setPlotImageName] = useState('')
+  const [architectureTab, setArchitectureTab] = useState<'encoder' | 'decoder' | 'seq2seq'>('encoder')
+  const [mod2Report, setMod2Report] = useState<Record<string, unknown> | null>(null)
+  const [mod2ReportError, setMod2ReportError] = useState('')
+  const [mod4Report, setMod4Report] = useState<Record<string, unknown> | null>(null)
+  const [mod4ReportError, setMod4ReportError] = useState('')
+
+
   const [mod1Result, setMod1Result] = useState<Mod1Response | null>(null)
 
   // Mod 3 state
@@ -257,6 +267,64 @@ function App() {
       void refreshProgress()
     } catch {
       // non-blocking
+    }
+  }
+
+  async function loadMod2Report(file: File) {
+    setMod2ReportError('')
+    setMod2Report(null)
+
+    try {
+      const parsed: unknown = JSON.parse(await file.text())
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('JSON must contain an object.')
+      }
+
+      const report = parsed as Record<string, unknown>
+      const hasHistory = Array.isArray(report.history)
+      const hasSampling = Array.isArray(report.sampling)
+      const hasConfusionMatrix = Array.isArray(report.confusion_matrix)
+
+      if (!hasHistory && !hasSampling && !hasConfusionMatrix) {
+        throw new Error('No supported history, sampling, or confusion_matrix data found.')
+      }
+
+      setMod2Report(report)
+    } catch (error) {
+      setMod2ReportError(
+        error instanceof Error ? error.message : 'Unable to read JSON report.'
+      )
+    }
+  }
+
+  async function loadMod4Report(file: File) {
+    setMod4ReportError('')
+    setMod4Report(null)
+
+    try {
+      const parsed: unknown = JSON.parse(await file.text())
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Invalid comparison report JSON.')
+      }
+
+      const report = parsed as Record<string, unknown>
+
+      if (
+        !report.summary ||
+        typeof report.summary !== 'object' ||
+        Array.isArray(report.summary) ||
+        !Array.isArray(report.comparisons)
+      ) {
+        throw new Error('Expected summary and comparisons fields from eval_compare.py.')
+      }
+
+      setMod4Report(report)
+    } catch (error) {
+      setMod4ReportError(
+        error instanceof Error ? error.message : 'Unable to read comparison report.'
+      )
     }
   }
 
@@ -361,6 +429,24 @@ function App() {
       void recordProgress('mod1', `${mod1Tab}_diagnosis`)
     } catch {
       setApiError('Request to /api/mod1 failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function testMod1Validation() {
+    setBusy(true)
+    setApiError('')
+    setMod1Result(null)
+    try {
+      const resp = await apiFetch('/api/mod1/diagnose/text', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
+      const data = await resp.json()
+      setApiError(`Validation demo — HTTP ${resp.status}: ${JSON.stringify(data)}`)
+    } catch {
+      setApiError('Unable to run validation demo.')
     } finally {
       setBusy(false)
     }
@@ -528,6 +614,41 @@ function App() {
                 )}
                 {mod1Tab === 'plot' && (
                   <>
+                    <div className="plot-upload-zone">
+                      <label htmlFor="plot-image-input">
+                        Select or drop a PNG/JPG plot image
+                      </label>
+                      <input
+                        id="plot-image-input"
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (!file) return
+                          if (!['image/png', 'image/jpeg'].includes(file.type)) {
+                            setApiError('Select a PNG or JPG image.')
+                            return
+                          }
+                          setApiError('')
+                          setPlotImageName(file.name)
+                          const reader = new FileReader()
+                          reader.onload = () => setPlotImagePreview(String(reader.result))
+                          reader.readAsDataURL(file)
+                        }}
+                      />
+                      {plotImagePreview && (
+                        <div className="plot-preview">
+                          <p>{plotImageName}</p>
+                          <img src={plotImagePreview} alt="Plot preview" />
+                          <button type="button" onClick={() => {
+                            setPlotImagePreview('')
+                            setPlotImageName('')
+                          }}>Remove image</button>
+                        </div>
+                      )}
+                    </div>
+
+                  
                     <select id="mod1-plot-type" name="plotType" aria-label="Plot type" value={plotType} onChange={(e) => setPlotType(e.target.value as 'loss_curve' | 'confusion_matrix')}>
                       <option value="loss_curve">Loss Curve (train_loss / val_loss)</option>
                       <option value="confusion_matrix">Confusion Matrix (TP / FP / FN / TN)</option>
@@ -549,6 +670,14 @@ function App() {
                 )}
                 <button className="login-button" type="submit" disabled={busy}>
                   {busy ? 'Diagnosing...' : `Run /diagnose/${mod1Tab}`}
+                </button>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void testMod1Validation()}
+                >
+                  Test 422 Validation
                 </button>
               </form>
 
@@ -605,11 +734,20 @@ function App() {
                       <ul>{mod1Result.result.suggestions?.map((sg, i) => <li key={i}>{sg}</li>)}</ul>
                     </>
                   )}
+                  <div className={`response-source-banner source-${mod1Result.response_source || 'scikit_learn'}`}>
+                    <strong>
+                      {mod1Result.response_source === 'huggingface_whisper'
+                        ? 'Offline Hugging Face Whisper + scikit-learn'
+                        : mod1Result.response_source === 'baseline'
+                          ? 'Offline worked-math baseline'
+                          : 'Offline scikit-learn diagnosis'}
+                    </strong>
+                  </div>
                   {(mod1Result.result.citations?.length ?? 0) > 0 && (
                     <div className="mod1-citations">
                       <strong>Sources &amp; Citations:</strong>
                       {mod1Result.result.citations?.map((c, i) => (
-                        <div key={i} className="citation-item">
+                        <div key={`${c.source_id}-${i}`} className="citation-item">
                           <strong>[{i + 1}] {c.title || c.source_id}</strong>
                           <small>{c.source_id}{c.score != null ? ` • score ${c.score.toFixed(3)}` : ''}</small>
                           {c.snippet && <p>{c.snippet}</p>}
@@ -627,15 +765,109 @@ function App() {
               <button className="back-button" onClick={() => setSelectedModule(null)}>← Back to dashboard</button>
               <span className="dashboard-kicker">MODULE 02 / TRANSFORMERS</span>
               <h1>Custom Transformer Families</h1>
-              <div className="result-card">
-                <ul>
-                  <li><strong>Encoder-only (concept classifier):</strong> <code>services/mod2_transformers/train_classifier.py</code></li>
-                  <li><strong>Decoder-only (question generation + sampling):</strong> <code>train_baseline.py</code> &amp; <code>sampling.py</code> (<code>temperature</code>, <code>top_k</code>, <code>top_p</code>)</li>
-                  <li><strong>Encoder-decoder (topic summariser):</strong> <code>train_seq2seq_summary.py</code></li>
-                </ul>
+              <div className="result-card mod2-architecture">
+                <h2>Explore Transformer Architectures</h2>
+                <div className="tab-row">
+                  <button type="button" className={architectureTab === 'encoder' ? 'tab-btn active' : 'tab-btn'} onClick={() => setArchitectureTab('encoder')}>Encoder-only</button>
+                  <button type="button" className={architectureTab === 'decoder' ? 'tab-btn active' : 'tab-btn'} onClick={() => setArchitectureTab('decoder')}>Decoder-only</button>
+                  <button type="button" className={architectureTab === 'seq2seq' ? 'tab-btn active' : 'tab-btn'} onClick={() => setArchitectureTab('seq2seq')}>Encoder-decoder</button>
+                </div>
+                {architectureTab === 'encoder' && (
+                  <div className="architecture-detail">
+                    <h3>Encoder-only Transformer</h3>
+                    <p><strong>Purpose:</strong> Understand input text and create contextual representations.</p>
+                    <p><strong>Use cases:</strong> Text classification, sentiment analysis and concept classification.</p>
+                    <p><strong>Attention:</strong> Bidirectional self-attention; each token can use context from both directions.</p>
+                    <code>services/mod2_transformers/train_classifier.py</code>
+                  </div>
+                )}
+                {architectureTab === 'decoder' && (
+                  <div className="architecture-detail">
+                    <h3>Decoder-only Transformer</h3>
+                    <p><strong>Purpose:</strong> Generate text one token at a time.</p>
+                    <p><strong>Use cases:</strong> Question generation, text completion and conversational responses.</p>
+                    <p><strong>Attention:</strong> Causal self-attention; each token can attend only to previous tokens.</p>
+                    <code>train_baseline.py</code> &amp; <code>sampling.py</code>
+                    <p>Sampling controls: temperature, top-k and top-p.</p>
+                  </div>
+                )}
+                {architectureTab === 'seq2seq' && (
+                  <div className="architecture-detail">
+                    <h3>Encoder-decoder Transformer</h3>
+                    <p><strong>Purpose:</strong> Convert an input sequence into a different output sequence.</p>
+                    <p><strong>Use cases:</strong> Summarisation, translation and text transformation.</p>
+                    <p><strong>Attention:</strong> Encoder self-attention, decoder causal attention and cross-attention.</p>
+                    <code>train_seq2seq_summary.py</code>
+                  </div>
+                )}
+                <h3>Documented Hyperparameter Configuration</h3>
+                <table className="hyperparameter-table">
+                  <thead><tr><th>Parameter</th><th>Decoder / LM</th><th>Classifier</th><th>Reason</th></tr></thead>
+                  <tbody>
+                    <tr><td>Learning rate</td><td>3e-4</td><td>5e-4</td><td>AdamW training; classifier uses warmup and cosine decay.</td></tr>
+                    <tr><td>Batch size</td><td>8</td><td>8</td><td>Limits memory use on small training splits.</td></tr>
+                    <tr><td>Epochs</td><td>5</td><td>10</td><td>Classifier selects the best validation-loss checkpoint.</td></tr>
+                    <tr><td>Dropout</td><td>0.10</td><td>0.15</td><td>Stronger classifier regularisation for small datasets.</td></tr>
+                    <tr><td>Weight decay</td><td>0.01</td><td>0.01</td><td>Regularises model weights during AdamW training.</td></tr>
+                  </tbody>
+                </table>
+                <p className="muted">Values documented in docs/architecture.md (hyperparameter table).</p>
               </div>
             </div>
           )}
+
+              <div className="result-card mod2-report">
+                <h2>Training Reports &amp; Evaluation</h2>
+                <p>Upload a JSON report generated by your Module 2 training or sampling scripts.</p>
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) void loadMod2Report(file)
+                    e.target.value = ''
+                  }}
+                />
+                {mod2ReportError && <p role="alert">{mod2ReportError}</p>}
+                {mod2Report && (
+                  <div>
+                    <h3>Loaded Report</h3>
+                    {Array.isArray(mod2Report.history) && (
+                      <>
+                        <h4>Training Loss History</h4>
+                        <table className="hyperparameter-table">
+                          <thead><tr><th>Epoch</th><th>Train Loss</th><th>Validation Loss</th><th>Validation PPL</th></tr></thead>
+                          <tbody>
+                            {mod2Report.history.map((item, index) => {
+                              const row = item as Record<string, unknown>
+                              return (
+                                <tr key={index}>
+                                  <td>{String(row.epoch ?? '-')}</td>
+                                  <td>{String(row.train_loss ?? '-')}</td>
+                                  <td>{String(row.val_loss ?? '-')}</td>
+                                  <td>{String(row.val_ppl ?? '-')}</td>
+                                </tr>
+                              )
+                            })}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+                    {Array.isArray(mod2Report.sampling) && (
+                      <>
+                        <h4>Sampling Experiments</h4>
+                        <pre>{JSON.stringify(mod2Report.sampling, null, 2)}</pre>
+                      </>
+                    )}
+                    {Array.isArray(mod2Report.confusion_matrix) && (
+                      <>
+                        <h4>Confusion Matrix</h4>
+                        <pre>{JSON.stringify(mod2Report.confusion_matrix, null, 2)}</pre>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
 
           {activeModule?.id === 3 && (
             <div className="module-detail tutor-panel">
@@ -692,6 +924,87 @@ function App() {
                 Test RBAC Access (/api/mod4/health)
               </button>
               {mod4Status && <div className="result-card"><p>{mod4Status}</p></div>}
+              {(session?.user.role === 'faculty' || session?.user.role === 'admin') && (
+                <div className="result-card mod4-comparison">
+                  <h2>Base vs Fine-Tuned Model Comparison</h2>
+                  <p>Upload the JSON report generated by eval_compare.py.</p>
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (file) void loadMod4Report(file)
+                      e.target.value = ''
+                    }}
+                  />
+                  {mod4ReportError && <p role="alert">{mod4ReportError}</p>}
+
+                  {mod4Report && (
+                    <>
+                      <h3>Evaluation Summary</h3>
+                      <table className="hyperparameter-table">
+                        <thead><tr><th>Metric</th><th>Base</th><th>Fine-tuned</th></tr></thead>
+                        <tbody>
+                          {[
+                            ['Mean Score', 'base_mean_score', 'finetuned_mean_score'],
+                            ['Token F1', 'base_mean_token_f1', 'finetuned_mean_token_f1'],
+                            ['Keyword Recall', 'base_mean_keyword_recall', 'finetuned_mean_keyword_recall'],
+                          ].map(([label, base, tuned]) => (
+                            <tr key={label}>
+                              <td>{label}</td>
+                              <td>{String((mod4Report.summary as Record<string, unknown>)[base] ?? '-')}</td>
+                              <td>{String((mod4Report.summary as Record<string, unknown>)[tuned] ?? '-')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+
+                      <p>
+                        Cases: {String((mod4Report.summary as Record<string, unknown>).total_cases ?? '-')} |
+                        Wins: {String((mod4Report.summary as Record<string, unknown>).wins_finetuned ?? '-')} |
+                        Ties: {String((mod4Report.summary as Record<string, unknown>).ties ?? '-')} |
+                        Losses: {String((mod4Report.summary as Record<string, unknown>).losses_finetuned ?? '-')}
+                      </p>
+
+                      <h3>Individual Comparisons</h3>
+                      <div className="table-scroll">
+                        <table className="hyperparameter-table">
+                          <thead><tr><th>Question</th><th>Base Answer</th><th>Fine-tuned Answer</th><th>Base Score</th><th>Fine-tuned Score</th><th>Winner</th></tr></thead>
+                          <tbody>
+                            {(mod4Report.comparisons as Record<string, unknown>[]).map((item: Record<string, unknown>, i: number) => (
+                              <tr key={String(item.id ?? i)}>
+                                <td>{String(item.question ?? '-')}</td>
+                                <td>{String(item.base_answer ?? '-')}</td>
+                                <td>{String(item.finetuned_answer ?? '-')}</td>
+                                <td>{String(item.base_score ?? '-')}</td>
+                                <td>{String(item.finetuned_score ?? '-')}</td>
+                                <td>{String(item.winner ?? '-')}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <h3>Training Curve</h3>
+                      {Array.isArray(mod4Report.training_curve) && mod4Report.training_curve.length > 0 ? (
+                        <table className="hyperparameter-table">
+                          <thead><tr><th>Epoch</th><th>Train Loss</th><th>Validation Loss</th></tr></thead>
+                          <tbody>
+                            {mod4Report.training_curve.map((point: Record<string, unknown>, i: number) => (
+                              <tr key={i}>
+                                <td>{String(point.epoch ?? '-')}</td>
+                                <td>{String(point.train_loss ?? '-')}</td>
+                                <td>{String(point.val_loss ?? '-')}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      ) : <p>No training curve provided yet.</p>}
+                    </>
+                  )}
+                </div>
+              )}
+
             </div>
           )}
 

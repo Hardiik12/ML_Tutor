@@ -1224,3 +1224,90 @@ input:focus {
   padding-top: 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
+
+/* Module 1 response source banner */
+.response-source-banner {
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(170, 181, 255, 0.35);
+  background: rgba(124, 140, 255, 0.12);
+  font-size: 0.9rem;
+}
+
+.response-source-banner.source-scikit_learn,
+.response-source-banner.source-huggingface_whisper {
+  border-color: rgba(100, 210, 150, 0.45);
+  background: rgba(70, 190, 130, 0.12);
+}
+
+.response-source-banner.source-baseline {
+  border-color: rgba(170, 181, 255, 0.35);
+  background: rgba(124, 140, 255, 0.12);
+}
+
+.plot-upload-zone {
+  border: 2px dashed #8290b8;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.plot-upload-zone label {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.plot-preview {
+  margin-top: 16px;
+}
+
+.plot-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 12px auto;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+
+/* Module 2 Transformer architecture explorer */
+.mod2-architecture {
+  margin-top: 20px;
+}
+
+.architecture-detail {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid rgba(130, 144, 184, 0.3);
+  border-radius: 12px;
+  background: rgba(124, 140, 255, 0.06);
+}
+
+.architecture-detail h3 {
+  margin-top: 0;
+}
+
+.architecture-detail p {
+  line-height: 1.6;
+}
+
+.hyperparameter-table {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.hyperparameter-table th,
+.hyperparameter-table td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(130, 144, 184, 0.25);
+}
+
+.hyperparameter-table th {
+  font-weight: 700;
+}
