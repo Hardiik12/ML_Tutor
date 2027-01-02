@@ -1,0 +1,50 @@
+{"prompt": "What is supervised learning?", "response": "Supervised learning trains a model using labelled examples. Each example contains input features and a known target. The model learns a mapping from inputs to outputs."}
+{"prompt": "What is unsupervised learning?", "response": "Unsupervised learning discovers patterns in data without labelled target values. Clustering and dimensionality reduction are common examples."}
+{"prompt": "What is overfitting?", "response": "Overfitting occurs when a model learns training-specific details and noise. Training performance is good but performance on unseen data is poor. Regularization and early stopping can help."}
+{"prompt": "What is underfitting?", "response": "Underfitting occurs when a model is too simple or insufficiently trained to learn the underlying patterns. Both training and validation errors are generally high."}
+{"prompt": "What is a validation dataset?", "response": "A validation dataset is used during model development to compare configurations and tune hyperparameters. It is separate from the training data."}
+{"prompt": "What is a test dataset?", "response": "A test dataset estimates final model performance on unseen examples. It should not be repeatedly used for tuning."}
+{"prompt": "Explain bias in machine learning.", "response": "Bias is error caused by assumptions that make a model too simple to represent the underlying relationship. High bias often causes underfitting."}
+{"prompt": "Explain variance in machine learning.", "response": "Variance measures how sensitive a model is to changes in its training data. High variance often causes overfitting."}
+{"prompt": "What is cross-validation?", "response": "Cross-validation divides data into multiple folds. The model is trained and evaluated repeatedly using different folds, giving a more stable performance estimate."}
+{"prompt": "What is data leakage?", "response": "Data leakage happens when information unavailable at prediction time enters training or evaluation. It produces misleadingly optimistic results."}
+{"prompt": "What is feature scaling?", "response": "Feature scaling transforms numerical features to comparable ranges. Standardization and min-max normalization are common approaches."}
+{"prompt": "What is standardization?", "response": "Standardization transforms a feature by subtracting its mean and dividing by its standard deviation. The resulting feature has mean approximately zero and standard deviation approximately one."}
+{"prompt": "What is normalization?", "response": "Normalization rescales values according to a chosen range or norm. Min-max scaling commonly maps values into the interval zero to one."}
+{"prompt": "What is a confusion matrix?", "response": "A confusion matrix compares actual labels with predicted labels. In binary classification it records true positives, true negatives, false positives and false negatives."}
+{"prompt": "Define precision.", "response": "Precision is TP divided by TP plus FP. It measures the proportion of predicted positive cases that are actually positive."}
+{"prompt": "Define recall.", "response": "Recall is TP divided by TP plus FN. It measures the proportion of actual positive cases correctly identified."}
+{"prompt": "What is the F1-score?", "response": "F1 is the harmonic mean of precision and recall. It is useful when both false positives and false negatives matter."}
+{"prompt": "What is accuracy?", "response": "Accuracy is the number of correct predictions divided by the total number of predictions. It can be misleading on highly imbalanced datasets."}
+{"prompt": "What is ROC-AUC?", "response": "ROC-AUC measures how well a classifier ranks positive examples above negative examples across thresholds, using the true-positive and false-positive rates."}
+{"prompt": "What is PR-AUC?", "response": "PR-AUC summarizes the precision-recall curve across classification thresholds. It is especially informative when positive examples are rare."}
+{"prompt": "What is class imbalance?", "response": "Class imbalance occurs when some target classes have many more examples than others. Accuracy may hide poor performance on the minority class."}
+{"prompt": "How can class imbalance be handled?", "response": "Possible approaches include class-weighted losses, careful resampling, collecting more minority examples and selecting metrics such as recall or PR-AUC."}
+{"prompt": "What is regularization?", "response": "Regularization adds a penalty to the training objective to discourage overly complex models and reduce overfitting."}
+{"prompt": "Explain L1 regularization.", "response": "L1 regularization penalizes the sum of absolute coefficient values. It can drive some coefficients to exactly zero, producing sparse models."}
+{"prompt": "Explain L2 regularization.", "response": "L2 regularization penalizes the sum of squared coefficient values. It shrinks coefficients toward zero and usually keeps them nonzero."}
+{"prompt": "What is gradient descent?", "response": "Gradient descent updates model parameters in the direction that reduces the loss. The learning rate controls the size of each update."}
+{"prompt": "What happens if the learning rate is too high?", "response": "A very high learning rate can overshoot minima, cause oscillating loss or make training diverge."}
+{"prompt": "What happens if the learning rate is too low?", "response": "A very low learning rate makes optimization progress slowly and may require many more training steps."}
+{"prompt": "What is batch size?", "response": "Batch size is the number of training examples used to calculate one gradient update. It affects memory use and optimization behaviour."}
+{"prompt": "What is an epoch?", "response": "An epoch is one complete pass through the training dataset."}
+{"prompt": "What is a decision tree?", "response": "A decision tree makes predictions by applying a sequence of feature-based conditions. Its branches represent decisions and its leaves represent outputs."}
+{"prompt": "What is a random forest?", "response": "A random forest combines predictions from many decision trees trained with data and feature randomness. This often improves stability and reduces variance."}
+{"prompt": "What is logistic regression?", "response": "Logistic regression is a classification algorithm that estimates class probabilities using a logistic function applied to a linear combination of features."}
+{"prompt": "What is K-means clustering?", "response": "K-means partitions observations into K clusters by assigning each point to its nearest centroid and repeatedly updating the centroids."}
+{"prompt": "What is PCA?", "response": "Principal Component Analysis transforms correlated features into orthogonal components ordered by explained variance. It is commonly used for dimensionality reduction."}
+{"prompt": "What is a neural network?", "response": "A neural network contains layers of interconnected units that transform inputs using learned weights, biases and activation functions."}
+{"prompt": "What is an activation function?", "response": "An activation function introduces non-linearity into a neural network. ReLU, sigmoid and tanh are common examples."}
+{"prompt": "What is backpropagation?", "response": "Backpropagation applies the chain rule to calculate how the loss changes with respect to network parameters. These gradients are used by an optimizer."}
+{"prompt": "What is an embedding?", "response": "An embedding represents an item such as a word or document as a dense numerical vector. Similar items can have nearby vector representations."}
+{"prompt": "What is a Transformer?", "response": "A Transformer is a neural architecture built around attention mechanisms. It processes sequence information using attention and feed-forward layers."}
+{"prompt": "What is self-attention?", "response": "Self-attention allows each token to combine information from other tokens in the same sequence using query, key and value representations."}
+{"prompt": "What is an attention mask?", "response": "An attention mask controls which token positions can participate in attention. A causal mask prevents a decoder from looking at future tokens."}
+{"prompt": "What is transfer learning?", "response": "Transfer learning reuses knowledge from a model trained on one task or dataset for another related task. It can reduce training data and compute requirements."}
+{"prompt": "What is fine-tuning?", "response": "Fine-tuning continues training a pretrained model on task-specific data so that its parameters adapt to the target task."}
+{"prompt": "What is LoRA?", "response": "Low-Rank Adaptation adds small trainable low-rank matrices to selected model layers while freezing the original weights. It reduces trainable parameter count."}
+{"prompt": "What is QLoRA?", "response": "QLoRA combines quantized pretrained model weights with trainable LoRA adapters. It reduces memory requirements during fine-tuning."}
+{"prompt": "What is RAG?", "response": "Retrieval-Augmented Generation retrieves relevant external documents and supplies them to a language model as context for generating a grounded answer."}
+{"prompt": "Why are citations useful in RAG?", "response": "Citations connect generated answers to retrieved source material. They help users inspect evidence and assess whether claims are supported."}
+{"prompt": "What is an abstention in RAG?", "response": "An abstention occurs when a retrieval system declines to answer because it cannot find sufficiently relevant supporting evidence. This helps prevent unsupported responses."}
+{"prompt": "What is model quantization?", "response": "Quantization represents model weights or computations with lower numerical precision. It can reduce memory use and improve deployment efficiency, sometimes with an accuracy trade-off."}

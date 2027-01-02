@@ -1,0 +1,19 @@
+{
+  "dataset": "ml_explanation_qa.jsonl",
+  "source": "Original ML Tutor educational Q&A authored for this project",
+  "licence": "CC0-1.0",
+  "format": "JSONL",
+  "record_count": 50,
+  "fields": [
+    "prompt",
+    "response"
+  ],
+  "cleaning": "UTF-8 JSONL; non-empty prompts and responses; duplicate prompts checked.",
+  "sha256": "460ebe541962c4c977c3d3da891a16d595e31949ca479c0ff4b1cfa23b5f58c7",
+  "proposed_split": {
+    "train": 0.8,
+    "validation": 0.1,
+    "test": 0.1
+  },
+  "split_note": "Proposed proportions; actual split must be performed by the training pipeline."
+}

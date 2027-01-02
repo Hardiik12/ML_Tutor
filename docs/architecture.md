@@ -140,3 +140,18 @@ Both configurations (`config.json` for the causal baseline and `classifier_confi
 | **Encoder-decoder** | T5-style seq2seq | Topic summarisation (`30` rows, `test_ppl=614.10`, `token_f1=0.0165`) | `services/mod2_transformers/train_seq2seq_summary.py` |
 
 **Quick Viva Summary:** ML Tutor runs nine Docker services on the private `ml_tutor_internal` bridge network with only `gateway` exposed publicly. Authentication uses Argon2id + short-lived access/refresh JWTs with single-use rotation (`learner`, `faculty`, `admin`). Module 1 validates all four modalities with Pydantic v2 JSON schemas; Module 2 trains and serves encoder-only, decoder-only, and encoder-decoder Transformers; Module 3 ingests mixed formats (`.md`, `.txt`, `.json`, `.jsonl`, `.csv`, `.html`/`.htm`, optional `.pdf`) and retrieves top-5 overlapping chunks from ChromaDB/FAISS (or local 2048-dim hashed TF-IDF with `min_score=0.18`) with grounded citations and explicit abstentions (`5/5` OOD abstained); Module 4 runs offline 4-bit QLoRA fine-tuning and evaluates ≥20 held-out Q&A cases.
+
+## Module 4 Dataset Metadata
+
+### ML Explanation Q&A Dataset
+
+- File: `services/mod4_finetune/datasets/ml_explanation_qa.jsonl`
+- Format: JSONL (`prompt`, `response`)
+- Source: Original educational examples authored for ML Tutor.
+- Licence: CC0-1.0.
+- Metadata and SHA-256: `services/mod4_finetune/datasets/dataset_metadata.json`.
+- Proposed split: 80% training, 10% validation and 10% testing.
+- Held-out evaluation: `services/mod4_finetune/heldout_eval_qa.jsonl`.
+- Leakage validation: performed using the Module 4 dry-run harness.
+
+GPU-based QLoRA training remains deferred until suitable GPU access is available. Dry-run validation does not represent completed model training.
