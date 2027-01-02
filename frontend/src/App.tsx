@@ -164,6 +164,7 @@ function App() {
   const [tn, setTn] = useState('986')
   const [plotImagePreview, setPlotImagePreview] = useState('')
   const [plotImageName, setPlotImageName] = useState('')
+  const [architectureTab, setArchitectureTab] = useState<'encoder' | 'decoder' | 'seq2seq'>('encoder')
   const [mod1Result, setMod1Result] = useState<Mod1Response | null>(null)
 
   // Mod 3 state
@@ -704,12 +705,53 @@ function App() {
               <button className="back-button" onClick={() => setSelectedModule(null)}>← Back to dashboard</button>
               <span className="dashboard-kicker">MODULE 02 / TRANSFORMERS</span>
               <h1>Custom Transformer Families</h1>
-              <div className="result-card">
-                <ul>
-                  <li><strong>Encoder-only (concept classifier):</strong> <code>services/mod2_transformers/train_classifier.py</code></li>
-                  <li><strong>Decoder-only (question generation + sampling):</strong> <code>train_baseline.py</code> &amp; <code>sampling.py</code> (<code>temperature</code>, <code>top_k</code>, <code>top_p</code>)</li>
-                  <li><strong>Encoder-decoder (topic summariser):</strong> <code>train_seq2seq_summary.py</code></li>
-                </ul>
+              <div className="result-card mod2-architecture">
+                <h2>Explore Transformer Architectures</h2>
+                <div className="tab-row">
+                  <button type="button" className={architectureTab === 'encoder' ? 'tab-btn active' : 'tab-btn'} onClick={() => setArchitectureTab('encoder')}>Encoder-only</button>
+                  <button type="button" className={architectureTab === 'decoder' ? 'tab-btn active' : 'tab-btn'} onClick={() => setArchitectureTab('decoder')}>Decoder-only</button>
+                  <button type="button" className={architectureTab === 'seq2seq' ? 'tab-btn active' : 'tab-btn'} onClick={() => setArchitectureTab('seq2seq')}>Encoder-decoder</button>
+                </div>
+                {architectureTab === 'encoder' && (
+                  <div className="architecture-detail">
+                    <h3>Encoder-only Transformer</h3>
+                    <p><strong>Purpose:</strong> Understand input text and create contextual representations.</p>
+                    <p><strong>Use cases:</strong> Text classification, sentiment analysis and concept classification.</p>
+                    <p><strong>Attention:</strong> Bidirectional self-attention; each token can use context from both directions.</p>
+                    <code>services/mod2_transformers/train_classifier.py</code>
+                  </div>
+                )}
+                {architectureTab === 'decoder' && (
+                  <div className="architecture-detail">
+                    <h3>Decoder-only Transformer</h3>
+                    <p><strong>Purpose:</strong> Generate text one token at a time.</p>
+                    <p><strong>Use cases:</strong> Question generation, text completion and conversational responses.</p>
+                    <p><strong>Attention:</strong> Causal self-attention; each token can attend only to previous tokens.</p>
+                    <code>train_baseline.py</code> &amp; <code>sampling.py</code>
+                    <p>Sampling controls: temperature, top-k and top-p.</p>
+                  </div>
+                )}
+                {architectureTab === 'seq2seq' && (
+                  <div className="architecture-detail">
+                    <h3>Encoder-decoder Transformer</h3>
+                    <p><strong>Purpose:</strong> Convert an input sequence into a different output sequence.</p>
+                    <p><strong>Use cases:</strong> Summarisation, translation and text transformation.</p>
+                    <p><strong>Attention:</strong> Encoder self-attention, decoder causal attention and cross-attention.</p>
+                    <code>train_seq2seq_summary.py</code>
+                  </div>
+                )}
+                <h3>Documented Hyperparameter Configuration</h3>
+                <table className="hyperparameter-table">
+                  <thead><tr><th>Parameter</th><th>Decoder / LM</th><th>Classifier</th><th>Reason</th></tr></thead>
+                  <tbody>
+                    <tr><td>Learning rate</td><td>3e-4</td><td>5e-4</td><td>AdamW training; classifier uses warmup and cosine decay.</td></tr>
+                    <tr><td>Batch size</td><td>8</td><td>8</td><td>Limits memory use on small training splits.</td></tr>
+                    <tr><td>Epochs</td><td>5</td><td>10</td><td>Classifier selects the best validation-loss checkpoint.</td></tr>
+                    <tr><td>Dropout</td><td>0.10</td><td>0.15</td><td>Stronger classifier regularisation for small datasets.</td></tr>
+                    <tr><td>Weight decay</td><td>0.01</td><td>0.01</td><td>Regularises model weights during AdamW training.</td></tr>
+                  </tbody>
+                </table>
+                <p className="muted">Values documented in docs/architecture.md (hyperparameter table).</p>
               </div>
             </div>
           )}

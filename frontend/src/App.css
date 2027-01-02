@@ -1221,3 +1221,42 @@ input:focus {
   object-fit: contain;
 }
 
+
+/* Module 2 Transformer architecture explorer */
+.mod2-architecture {
+  margin-top: 20px;
+}
+
+.architecture-detail {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid rgba(130, 144, 184, 0.3);
+  border-radius: 12px;
+  background: rgba(124, 140, 255, 0.06);
+}
+
+.architecture-detail h3 {
+  margin-top: 0;
+}
+
+.architecture-detail p {
+  line-height: 1.6;
+}
+
+.hyperparameter-table {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.hyperparameter-table th,
+.hyperparameter-table td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(130, 144, 184, 0.25);
+}
+
+.hyperparameter-table th {
+  font-weight: 700;
+}
+
