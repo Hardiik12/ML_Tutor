@@ -1152,3 +1152,75 @@ input:focus {
 .activity-table tr:hover {
   background: rgba(124, 140, 255, 0.08);
 }
+
+.faculty-progress-section {
+  margin-top: 2rem;
+}
+
+.progress-lookup-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.progress-lookup-controls input {
+  flex: 1 1 240px;
+  max-width: 360px;
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font-family: inherit;
+}
+
+.api-error {
+  margin: 0.5rem 0 0;
+  color: #ffb3b3;
+  font-size: 0.9rem;
+}
+
+.result-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.meta-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.meta-badge {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(170, 181, 255, 0.35);
+  background: rgba(124, 140, 255, 0.14);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.meta-badge.severity-high {
+  border-color: rgba(255, 107, 107, 0.55);
+  background: rgba(255, 107, 107, 0.16);
+  color: #ffb3b3;
+}
+
+.meta-badge.severity-medium {
+  border-color: rgba(255, 196, 87, 0.5);
+  background: rgba(255, 196, 87, 0.14);
+  color: #ffd88a;
+}
+
+.mod1-citations {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}

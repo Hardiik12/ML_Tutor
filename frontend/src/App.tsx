@@ -554,7 +554,21 @@ function App() {
 
               {mod1Result && (
                 <div className="result-card">
-                  <span className="dashboard-kicker">RESPONSE / {mod1Result.request_id}</span>
+                  <div className="result-card-head">
+                    <span className="dashboard-kicker">RESPONSE / {mod1Result.request_id}</span>
+                    <div className="meta-badges">
+                      {mod1Result.result.severity && (
+                        <span className={`meta-badge severity-${mod1Result.result.severity.toLowerCase()}`}>
+                          Severity: {mod1Result.result.severity.toUpperCase()}
+                        </span>
+                      )}
+                      {mod1Result.result.confidence != null && (
+                        <span className="meta-badge">
+                          Confidence: {(mod1Result.result.confidence * 100).toFixed(0)}%
+                        </span>
+                      )}
+                    </div>
+                  </div>
                   {mod1Result.modality === 'text' && (
                     <>
                       <p><strong>Explanation:</strong> {mod1Result.result.explanation}</p>
@@ -590,6 +604,18 @@ function App() {
                       <strong>Suggestions:</strong>
                       <ul>{mod1Result.result.suggestions?.map((sg, i) => <li key={i}>{sg}</li>)}</ul>
                     </>
+                  )}
+                  {(mod1Result.result.citations?.length ?? 0) > 0 && (
+                    <div className="mod1-citations">
+                      <strong>Sources &amp; Citations:</strong>
+                      {mod1Result.result.citations?.map((c, i) => (
+                        <div key={i} className="citation-item">
+                          <strong>[{i + 1}] {c.title || c.source_id}</strong>
+                          <small>{c.source_id}{c.score != null ? ` • score ${c.score.toFixed(3)}` : ''}</small>
+                          {c.snippet && <p>{c.snippet}</p>}
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}
@@ -756,6 +782,8 @@ function App() {
                     <div className="result-card">
                       <div className="progress-lookup-controls">
                         <input
+                          id="faculty-learner-id"
+                          name="learnerId"
                           type="text"
                           value={learnerId}
                           onChange={(event) => setLearnerId(event.target.value)}
@@ -791,32 +819,36 @@ function App() {
                           </p>
 
                           <div className="activity-table-wrapper">
-                            <table className="activity-table">
-                              <thead>
-                                <tr>
-                                  <th>Module</th>
-                                  <th>Topic</th>
-                                  <th>Score</th>
-                                  <th>Status</th>
-                                  <th>Date</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {learnerProgress.events.map((event) => (
-                                  <tr key={event.event_id}>
-                                    <td>{event.module.toUpperCase()}</td>
-                                    <td>{event.topic}</td>
-                                    <td>
-                                      {event.score == null
-                                        ? '—'
-                                        : `${(event.score * 100).toFixed(0)}%`}
-                                    </td>
-                                    <td>{event.completed ? 'Completed' : 'In progress'}</td>
-                                    <td>{new Date(event.created_at).toLocaleString()}</td>
+                            {learnerProgress.events.length === 0 ? (
+                              <p>No learning activity recorded for {learnerProgress.user_id} yet.</p>
+                            ) : (
+                              <table className="activity-table">
+                                <thead>
+                                  <tr>
+                                    <th>Module</th>
+                                    <th>Topic</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                                </thead>
+                                <tbody>
+                                  {learnerProgress.events.slice().reverse().map((event) => (
+                                    <tr key={event.event_id}>
+                                      <td>{event.module.toUpperCase()}</td>
+                                      <td>{event.topic}</td>
+                                      <td>
+                                        {event.score == null
+                                          ? '—'
+                                          : `${(event.score * 100).toFixed(0)}%`}
+                                      </td>
+                                      <td>{event.completed ? 'Completed' : 'In progress'}</td>
+                                      <td>{new Date(event.created_at).toLocaleString()}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            )}
                           </div>
                         </>
                       )}
