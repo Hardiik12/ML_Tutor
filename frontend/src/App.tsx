@@ -165,9 +165,9 @@ function App() {
   const [plotImagePreview, setPlotImagePreview] = useState('')
   const [plotImageName, setPlotImageName] = useState('')
   const [architectureTab, setArchitectureTab] = useState<'encoder' | 'decoder' | 'seq2seq'>('encoder')
-  const [mod2Report, setMod2Report] = useState<Record<string, any> | null>(null)
+  const [mod2Report, setMod2Report] = useState<Record<string, unknown> | null>(null)
   const [mod2ReportError, setMod2ReportError] = useState('')
-  const [mod4Report, setMod4Report] = useState<Record<string, any> | null>(null)
+  const [mod4Report, setMod4Report] = useState<Record<string, unknown> | null>(null)
   const [mod4ReportError, setMod4ReportError] = useState('')
 
 
@@ -309,11 +309,12 @@ function App() {
         throw new Error('Invalid comparison report JSON.')
       }
 
-      const report = parsed as Record<string, any>
+      const report = parsed as Record<string, unknown>
 
       if (
         !report.summary ||
         typeof report.summary !== 'object' ||
+        Array.isArray(report.summary) ||
         !Array.isArray(report.comparisons)
       ) {
         throw new Error('Expected summary and comparisons fields from eval_compare.py.')
@@ -955,18 +956,18 @@ function App() {
                           ].map(([label, base, tuned]) => (
                             <tr key={label}>
                               <td>{label}</td>
-                              <td>{String(mod4Report.summary[base] ?? '-')}</td>
-                              <td>{String(mod4Report.summary[tuned] ?? '-')}</td>
+                              <td>{String((mod4Report.summary as Record<string, unknown>)[base] ?? '-')}</td>
+                              <td>{String((mod4Report.summary as Record<string, unknown>)[tuned] ?? '-')}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
 
                       <p>
-                        Cases: {String(mod4Report.summary.total_cases ?? '-')} |
-                        Wins: {String(mod4Report.summary.wins_finetuned ?? '-')} |
-                        Ties: {String(mod4Report.summary.ties ?? '-')} |
-                        Losses: {String(mod4Report.summary.losses_finetuned ?? '-')}
+                        Cases: {String((mod4Report.summary as Record<string, unknown>).total_cases ?? '-')} |
+                        Wins: {String((mod4Report.summary as Record<string, unknown>).wins_finetuned ?? '-')} |
+                        Ties: {String((mod4Report.summary as Record<string, unknown>).ties ?? '-')} |
+                        Losses: {String((mod4Report.summary as Record<string, unknown>).losses_finetuned ?? '-')}
                       </p>
 
                       <h3>Individual Comparisons</h3>
@@ -974,8 +975,8 @@ function App() {
                         <table className="hyperparameter-table">
                           <thead><tr><th>Question</th><th>Base Answer</th><th>Fine-tuned Answer</th><th>Base Score</th><th>Fine-tuned Score</th><th>Winner</th></tr></thead>
                           <tbody>
-                            {mod4Report.comparisons.map((item: Record<string, any>, i: number) => (
-                              <tr key={item.id ?? i}>
+                            {(mod4Report.comparisons as Record<string, unknown>[]).map((item: Record<string, unknown>, i: number) => (
+                              <tr key={String(item.id ?? i)}>
                                 <td>{String(item.question ?? '-')}</td>
                                 <td>{String(item.base_answer ?? '-')}</td>
                                 <td>{String(item.finetuned_answer ?? '-')}</td>
@@ -993,7 +994,7 @@ function App() {
                         <table className="hyperparameter-table">
                           <thead><tr><th>Epoch</th><th>Train Loss</th><th>Validation Loss</th></tr></thead>
                           <tbody>
-                            {mod4Report.training_curve.map((point: Record<string, any>, i: number) => (
+                            {mod4Report.training_curve.map((point: Record<string, unknown>, i: number) => (
                               <tr key={i}>
                                 <td>{String(point.epoch ?? '-')}</td>
                                 <td>{String(point.train_loss ?? '-')}</td>
