@@ -25,7 +25,8 @@ flowchart LR
 Design & evaluation assets:
 - **[docs/architecture.md](docs/architecture.md)** — scope, RBAC matrix, Module 2 dataset metadata & hyperparameter justifications, rubric mapping, and viva summary.
 - **[docs/architecture.png](docs/architecture.png)** / **[docs/ML_Tutor_Demo.pptx](docs/ML_Tutor_Demo.pptx)** — diagram and demo slide deck.
-- **[docs/rag_eval_report.json](docs/rag_eval_report.json)** — 20-question RAG evaluation report (`retrieval_hit_rate: 1.0`, `mean_keyword_recall: 0.8325`, extractive `faithfulness_score: 1.0` on offline baseline).
+- **[docs/mod2_training_report.md](docs/mod2_training_report.md)** / **[docs/mod2_training_report.json](docs/mod2_training_report.json)** — measured CPU PyTorch `2.2.2` training/eval/sampling report across all three Module 2 Transformer families (`120`/`48`/`30` project-original JSONL rows).
+- **[docs/rag_eval_report.json](docs/rag_eval_report.json)** — 20-question RAG evaluation + 5 out-of-domain abstention checks across mixed sources (`.csv`, `.json`, `.md`): `retrieval_hit_rate: 1.0`, `mean_keyword_recall: 0.8325`, extractive `faithfulness_score: 1.0`, `out_of_domain_abstention_rate: 1.0` (`min_score: 0.18`).
 - **[services/mod4_finetune/MODEL_SELECTION.md](services/mod4_finetune/MODEL_SELECTION.md)** — offline model selection rationale (`Qwen/Qwen2.5-3B-Instruct`, Apache-2.0).
 
 ## Repository Structure
@@ -40,8 +41,9 @@ Design & evaluation assets:
 │   ├── ML_Tutor_Demo.pptx
 │   ├── create_demo_slides.py
 │   ├── evaluate_rag.py
+│   ├── mod2_training_report.{md,json}   # CPU PyTorch 2.2.2 report for all 3 Transformer families
 │   ├── rag_eval_questions.json          # 20 ML evaluation questions
-│   └── rag_eval_report.json             # Latest 20-Q evaluation report
+│   └── rag_eval_report.json             # Latest 20-Q + 5-OOD mixed-format eval report
 ├── shared/
 │   ├── contracts/mod1_schemas.py        # Pydantic v2 schemas matching Problem #42 keys
 │   └── auth_dep/jwt_guard.py            # Hardened JWT validation + RBAC (401/403)
@@ -49,13 +51,14 @@ Design & evaluation assets:
 │   ├── gateway/                         # ONLY public port; RBAC proxy, /api/progress, / -> frontend
 │   ├── auth/                            # Argon2id auth, refresh rotation, logout & progress API
 │   ├── mod1_multimodal/main.py          # Text, Audio, Video & Plot diagnosis (Gemini optional)
-│   ├── mod2_transformers/               # Encoder classifier, causal LM, sampling & seq2seq summary
-│   ├── mod3_rag/                        # ChromaDB / FAISS / local RAG + /ingest /retrieve /answer
+│   ├── mod2_transformers/               # Datasets, API (/report /classify /generate-question /summarise) & 3 trainers
+│   ├── mod3_rag/                        # Multi-format RAG (.md/.txt/.json/.jsonl/.csv/.html/.pdf) + ChromaDB/FAISS/local
 │   └── mod4_finetune/                   # Offline QLoRA trainer, pred generator & 24-case eval runner
 ├── frontend/                            # React 19 + Vite 8 + TypeScript UI (multi-stage Docker)
 └── tests/
     ├── test_auth_gateway.py
     ├── test_mod1_audio.py
+    ├── test_mod1_to_3_strict.py         # Strict Problem #42 Mod 1–3 schema/API/RAG tests
     ├── test_mod2_classifier.py
     ├── test_mod3_vector_backends.py
     ├── test_mod4_peft_eval.py
@@ -112,18 +115,19 @@ Design & evaluation assets:
 ## Local Verification Commands
 
 ```bash
-# Python tests (latest local run: 50 passed, 4 skipped without torch/chromadb/faiss)
+# Python tests (latest local run: 54 passed, 4 skipped without torch/chromadb/faiss in Py3.13 .venv)
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -p no:cacheprovider -v
 
 # Frontend build & lint
 cd frontend && npm ci && npm run build && npm run lint
 
-# Module 2 dry runs (causal, encoder-only classifier, encoder-decoder summariser)
+# Module 2 CPU PyTorch training (use .venv-train/ Python 3.11 + torch==2.2.2) or dry runs
 .venv/bin/python services/mod2_transformers/train_baseline.py --dry-run
-.venv/bin/python -m services.mod2_transformers.train_classifier --dry-run
-.venv/bin/python -m services.mod2_transformers.train_seq2seq_summary --dry-run
+.venv/bin/python -m services.mod2_transformers.train_classifier --data services/mod2_transformers/datasets/classifier_dataset.jsonl --dry-run
+.venv/bin/python -m services.mod2_transformers.train_decoder_qgen --data services/mod2_transformers/datasets/qgen_dataset.jsonl --dry-run
+.venv/bin/python -m services.mod2_transformers.train_seq2seq_summary --data services/mod2_transformers/datasets/summary_dataset.jsonl --dry-run
 
-# Module 3 20-question RAG evaluation
+# Module 3 20-question + 5-OOD mixed-format RAG evaluation
 .venv/bin/python docs/evaluate_rag.py
 
 # Module 4 offline QLoRA dry run & 24-case held-out eval runner
@@ -136,9 +140,9 @@ cd frontend && npm ci && npm run build && npm run lint
 | Area | Status | Details |
 | :--- | :--- | :--- |
 | Auth, Progress & Gateway | Ready | Argon2id, refresh rotation, logout revocation, per-learner progress RBAC, security headers, SPA proxy |
-| Mod 1 (Multimodal) | Ready (baseline + optional Gemini) | Text (`explanation`/`formula`/`worked_steps[]`), Audio (`transcript`/`gaps[]`), Video (`summary`/`mcqs[]`), Plot (`diagnosis`/`evidence[]`/`suggestions[]`) |
-| Mod 2 (Transformers) | Ready (`--dry-run`) | Encoder-only classifier, decoder-only baseline + `temperature`/`top_k`/`top_p` sampling, encoder-decoder summariser *(GPU runs pending)* |
-| Mod 3 (RAG) | Ready | ChromaDB/FAISS/local JSON, overlap chunking, `top_k=5`, `/ingest`/`/retrieve`/`/answer`, citations, abstentions & 20-Q report |
+| Mod 1 (Multimodal) | Ready (offline + optional Gemini) | Text (`explanation`/`formula`/`worked_steps[]`), Audio (`transcript`/`gaps[]`), Video (`summary`/`mcqs[]`), Plot (`diagnosis`/`evidence[]`/`suggestions[]`) |
+| Mod 2 (Transformers) | Ready (trained on CPU) | JWT API (`/report`, `/classify`, `/generate-question`, `/summarise`); encoder (`0.3333` acc / `0.2457` macro-F1), decoder QGen (`test_ppl=81.81`, `q_valid=0.6667`, `distinct_1=0.90` + sampling tests), seq2seq summariser (`test_ppl=614.10`, `token_f1=0.0165`) |
+| Mod 3 (RAG) | Ready | Mixed `.md`/`.txt`/`.json`/`.jsonl`/`.csv`/`.html`/optional `.pdf`; ChromaDB/FAISS/local (`dim=2048`, `min_score=0.18`), `top_k=5`, `20/20` hit rate, `0.8325` recall, `1.0` extractive faithfulness, `5/5` OOD abstentions |
 | Mod 4 (Fine-tuning) | Ready (`--dry-run`) | `Qwen/Qwen2.5-3B-Instruct` config, QLoRA trainer, `generate_eval_preds.py` & 24-case comparison runner *(GPU run pending)* |
 | Frontend & Compose | Build & config OK | React 19 + Vite 8 + multi-stage Dockerfile wired to live Gateway APIs *(Docker Desktop E2E pending)* |
 

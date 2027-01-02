@@ -703,6 +703,18 @@ async def diagnose_audio(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_audio_diagnosis(payload)
+    if payload.transcript:
+        live = await _try_gemini_json(
+            "Return strict JSON with keys transcript (str) and gaps (list[str]) identifying "
+            f"ML concept gaps in this spoken transcript:\n{payload.transcript}"
+        )
+        if live and isinstance(live.get("transcript"), str) and isinstance(live.get("gaps"), list):
+            result = result.model_copy(
+                update={
+                    "transcript": live["transcript"],
+                    "gaps": [str(g) for g in live["gaps"]],
+                }
+            )
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.AUDIO,
@@ -717,6 +729,17 @@ async def diagnose_video(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_video_diagnosis(payload)
+    live = await _try_gemini_json(
+        "Return strict JSON with keys summary (str) and mcqs (list of {question, options, answer_index, explanation}) "
+        f"for an ML lecture on topic: {payload.topic_hint or payload.video_uri}"
+    )
+    if live and isinstance(live.get("summary"), str) and isinstance(live.get("mcqs"), list):
+        try:
+            validated_mcqs = [MCQItem.model_validate(item) for item in live["mcqs"]]
+            if validated_mcqs:
+                result = result.model_copy(update={"summary": live["summary"], "mcqs": validated_mcqs})
+        except Exception:
+            pass
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.VIDEO,
@@ -731,6 +754,26 @@ async def diagnose_plot(
     user: TokenPayload = Depends(require_learner),
 ) -> DiagnosisResponse:
     result = run_baseline_plot_diagnosis(payload)
+    live = await _try_gemini_json(
+        "Return strict JSON with keys diagnosis (str), evidence (list[str]), suggestions (list[str]) "
+        f"interpreting an ML {result.detected_plot_type.value} plot.\n"
+        f"Metrics context: {json.dumps(payload.metrics_context or {})}\nQuestion: {payload.learner_question or ''}"
+    )
+    if (
+        live
+        and isinstance(live.get("diagnosis"), str)
+        and isinstance(live.get("evidence"), list)
+        and isinstance(live.get("suggestions"), list)
+    ):
+        result = result.model_copy(
+            update={
+                "diagnosis": live["diagnosis"],
+                "evidence": [str(e) for e in live["evidence"]],
+                "suggestions": [str(s) for s in live["suggestions"]],
+                "summary": live["diagnosis"],
+                "recommended_next_steps": [str(s) for s in live["suggestions"]],
+            }
+        )
     return DiagnosisResponse(
         request_id=f"diag-{uuid.uuid4().hex[:12]}",
         modality=ModalityType.PLOT,

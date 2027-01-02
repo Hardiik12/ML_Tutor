@@ -1,0 +1,48 @@
+{"prompt": "overfitting loss curve", "completion": "Why does rising validation loss alongside falling training loss indicate overfitting?"}
+{"prompt": "L2 regularization math", "completion": "How does adding (lambda / 2) * ||w||_2^2 penalize large model weights?"}
+{"prompt": "early stopping", "completion": "At which epoch should early stopping restore model weights?"}
+{"prompt": "dropout inference", "completion": "Why must dropout be disabled during validation and test evaluation?"}
+{"text": "Topic: data augmentation -> Question: How does data augmentation reduce generalization variance on small datasets?"}
+{"text": "Topic: high bias underfitting -> Question: Why do both training and validation losses stay high when a model underfits?"}
+{"text": "Topic: bias variance decomposition -> Question: How is expected MSE decomposed into bias squared, variance, and noise?"}
+{"text": "Topic: k-NN bias variance -> Question: How does increasing k in k-nearest neighbors shift bias and variance?"}
+{"text": "Topic: regularization underfitting -> Question: Why does stronger L2 penalty worsen an already underfitting linear model?"}
+{"text": "Topic: model capacity -> Question: What changes when you raise polynomial degree from 1 to 15?"}
+{"text": "Topic: learning rate divergence -> Question: Why does an excessively large learning rate cause SGD loss to diverge?"}
+{"text": "Topic: learning rate tiny -> Question: What symptom appears when the optimizer learning rate is far too small?"}
+{"text": "Topic: cosine annealing -> Question: How does cosine learning rate decay complement linear warmup?"}
+{"text": "Topic: AdamW weight decay -> Question: Why does AdamW decouple weight decay from adaptive gradient variance?"}
+{"text": "Topic: mini-batch noise -> Question: Why is mini-batch gradient descent noisier than full-batch gradient descent?"}
+{"text": "Topic: feature scaling GD -> Question: How does feature standardization speed up gradient descent convergence?"}
+{"text": "Topic: backpropagation chain rule -> Question: Does backpropagation update weights directly or only compute gradients?"}
+{"text": "Topic: vanishing gradient sigmoid -> Question: Why does stacking sigmoid layers shrink gradients exponentially?"}
+{"text": "Topic: ReLU saturation -> Question: How does ReLU mitigate vanishing gradients compared to sigmoid?"}
+{"text": "Topic: residual connections -> Question: How do skip connections preserve gradient flow in deep networks?"}
+{"text": "Topic: gradient clipping -> Question: When should you apply gradient norm clipping during training?"}
+{"text": "Topic: exploding gradients -> Question: What happens to loss values when unclipped gradients explode?"}
+{"text": "Topic: imbalanced accuracy -> Question: Why is 99% accuracy misleading when only 1% of samples are positive?"}
+{"text": "Topic: confusion matrix TP FP FN TN -> Question: How do you compute precision and recall from a confusion matrix?"}
+{"text": "Topic: F1 score formula -> Question: Why does F1 use the harmonic mean instead of the arithmetic mean?"}
+{"text": "Topic: PR-AUC vs ROC-AUC -> Question: When should you prefer PR-AUC over ROC-AUC?"}
+{"text": "Topic: threshold tuning -> Question: How does raising the probability threshold affect precision and recall?"}
+{"text": "Topic: class weights -> Question: How do class weights in cross-entropy improve minority-class recall?"}
+{"text": "Topic: stratified split -> Question: Why use stratified splitting for imbalanced classification evaluation?"}
+{"text": "Topic: scaled dot-product attention -> Question: Why does self-attention divide dot products by sqrt(d_k)?"}
+{"text": "Topic: positional encoding -> Question: Why do Transformers require positional encodings or RoPE?"}
+{"text": "Topic: causal masking -> Question: What does the causal mask prevent in a decoder-only Transformer?"}
+{"text": "Topic: multi-head attention -> Question: Why project queries, keys, and values into multiple heads?"}
+{"text": "Topic: cross-attention -> Question: How does cross-attention connect the encoder and decoder?"}
+{"text": "Topic: temperature sampling -> Question: How does lowering temperature below 1.0 change token sampling?"}
+{"text": "Topic: top-k sampling -> Question: What happens when top-k restricts candidates to the k likeliest tokens?"}
+{"text": "Topic: top-p nucleus sampling -> Question: How does top-p dynamically adapt the sampled vocabulary size?"}
+{"text": "Topic: train test leakage -> Question: Why is fitting a scaler before splitting train and test a data leak?"}
+{"text": "Topic: k-fold cross validation -> Question: How does k-fold cross-validation reduce evaluation variance?"}
+{"text": "Topic: random forest vs boosting -> Question: How do bagging and boosting target variance versus bias?"}
+{"text": "Topic: L1 vs L2 sparsity -> Question: Why does L1 regularization drive small weights exactly to zero?"}
+{"text": "Topic: RAG chunk overlap -> Question: Why should RAG chunks overlap across paragraph boundaries?"}
+{"text": "Topic: RAG abstention -> Question: When should a citation-grounded RAG tutor abstain from answering?"}
+{"text": "Topic: QLoRA 4-bit memory -> Question: How does QLoRA shrink fine-tuning VRAM compared to full fine-tuning?"}
+{"text": "Topic: confusion matrix worked example -> Question: Given TP=2, FP=4, FN=8, TN=986, what are accuracy, recall, and F1?"}
+{"text": "Topic: loss curve diagnosis -> Question: Given train_loss=0.12 and val_loss=0.68, what fix should you try first?"}
+{"text": "Topic: sigmoid derivative max -> Question: What is the maximum value of sigmoid'(z) at z=0?"}
+{"text": "Topic: grouped k-fold -> Question: When should grouped k-fold replace random k-fold splitting?"}

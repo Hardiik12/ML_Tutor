@@ -14,11 +14,13 @@ the minimum relevance threshold, returns an explicit abstention (`abstained=True
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import math
 import re
 from dataclasses import asdict, dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -27,7 +29,7 @@ from shared.contracts.mod1_schemas import CitationRef
 DEFAULT_CHUNK_SIZE = 80
 DEFAULT_OVERLAP = 20
 DEFAULT_TOP_K = 5
-DEFAULT_MIN_SCORE = 0.15
+DEFAULT_MIN_SCORE = 0.18
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _STOPWORDS = frozenset(
@@ -66,26 +68,128 @@ class GroundedRetrievalResult:
 EmbedderFn = Callable[[Sequence[str]], list[list[float]]]
 
 
-def load_corpus_documents(corpus_path: str | Path) -> list[tuple[str, str, str]]:
-    """Read Markdown/text files into `(source_id, title, content)` tuples.
+class _HTMLTextExtractor(HTMLParser):
+    """Strip HTML tags cleanly while skipping script/style blocks."""
 
-    Markdown files with `# Heading` sections are split by section so citations
-    point cleanly to `filename#section-slug`.
+    def __init__(self) -> None:
+        super().__init__()
+        self._skip = False
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, _attrs) -> None:
+        if tag in {"script", "style"}:
+            self._skip = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style"}:
+            self._skip = False
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip and data.strip():
+            self.parts.append(data.strip())
+
+
+def _supported_suffixes() -> set[str]:
+    return {".md", ".txt", ".json", ".jsonl", ".csv", ".html", ".htm", ".pdf"}
+
+
+def _slugify(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "item"
+
+
+def _load_structured_file(file_path: Path) -> list[tuple[str, str, str]]:
+    suffix = file_path.suffix.lower()
+    if suffix == ".csv":
+        docs: list[tuple[str, str, str]] = []
+        with file_path.open("r", encoding="utf-8", newline="") as fh:
+            reader = csv.DictReader(fh)
+            for idx, row in enumerate(reader, start=1):
+                clean_row = {k.strip(): (v or "").strip() for k, v in row.items() if k}
+                if not any(clean_row.values()):
+                    continue
+                title = clean_row.get("title") or clean_row.get("concept") or f"{file_path.stem} row {idx}"
+                body = ". ".join(f"{k}: {v}" for k, v in clean_row.items() if v)
+                docs.append((f"{file_path.name}#{_slugify(title)}", title, body))
+        return docs
+
+    if suffix in {".json", ".jsonl"}:
+        rows: list[Any]
+        if suffix == ".json":
+            parsed = json.loads(file_path.read_text(encoding="utf-8"))
+            rows = parsed if isinstance(parsed, list) else [parsed]
+        else:
+            rows = [
+                json.loads(line)
+                for line in file_path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+        docs = []
+        for idx, row in enumerate(rows, start=1):
+            if isinstance(row, dict):
+                title = str(row.get("title") or row.get("concept") or row.get("id") or f"{file_path.stem} #{idx}").strip()
+                item_id = _slugify(str(row.get("id") or title))
+                body = ". ".join(f"{k}: {v}" for k, v in row.items() if k != "id" and v not in (None, ""))
+            else:
+                title = f"{file_path.stem} #{idx}"
+                item_id = str(idx)
+                body = str(row).strip()
+            if body:
+                docs.append((f"{file_path.name}#{item_id}", title, body))
+        return docs
+
+    if suffix in {".html", ".htm"}:
+        parser = _HTMLTextExtractor()
+        parser.feed(file_path.read_text(encoding="utf-8"))
+        text = re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
+        if not text:
+            return []
+        title = file_path.stem.replace("_", " ").title()
+        return [(file_path.name, title, text)]
+
+    if suffix == ".pdf":
+        try:
+            from pypdf import PdfReader
+        except ImportError:
+            return []
+        reader = PdfReader(str(file_path))
+        docs = []
+        for page_num, page in enumerate(reader.pages, start=1):
+            page_text = re.sub(r"\s+", " ", (page.extract_text() or "")).strip()
+            if page_text:
+                title = f"{file_path.stem.replace('_', ' ').title()} (p.{page_num})"
+                docs.append((f"{file_path.name}#page-{page_num}", title, page_text))
+        return docs
+
+    return []
+
+
+def load_corpus_documents(corpus_path: str | Path) -> list[tuple[str, str, str]]:
+    """Read mixed knowledge sources into `(source_id, title, content)` tuples.
+
+    Supports `.md`, `.txt`, `.json`, `.jsonl`, `.csv`, `.html`/`.htm`, and `.pdf`
+    (when optional `pypdf` is installed). Markdown files split on `#..###` headings
+    so citations point cleanly to `filename#section-slug`.
     """
     path = Path(corpus_path)
     if not path.exists():
         raise FileNotFoundError(f"Corpus path not found: {path}")
 
-    files = [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.suffix.lower() in {".md", ".txt"})
+    allowed = _supported_suffixes()
+    files = [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.suffix.lower() in allowed)
     if not files:
-        raise ValueError(f"No .md or .txt files found under {path}.")
+        raise ValueError(f"No supported corpus files found under {path}.")
 
     docs: list[tuple[str, str, str]] = []
     for file_path in files:
+        suffix = file_path.suffix.lower()
+        if suffix in {".csv", ".json", ".jsonl", ".html", ".htm", ".pdf"}:
+            docs.extend(_load_structured_file(file_path))
+            continue
+
         raw = file_path.read_text(encoding="utf-8").strip()
         if not raw:
             continue
-        if file_path.suffix.lower() == ".md" and re.search(r"^#{1,3}\s+", raw, flags=re.MULTILINE):
+        if suffix == ".md" and re.search(r"^#{1,3}\s+", raw, flags=re.MULTILINE):
             current_title = file_path.stem.replace("_", " ").title()
             current_lines: list[str] = []
 
@@ -93,8 +197,7 @@ def load_corpus_documents(corpus_path: str | Path) -> list[tuple[str, str, str]]
                 body = "\n".join(lines).strip()
                 if not body:
                     return
-                slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "section"
-                docs.append((f"{file_path.name}#{slug}", title, body))
+                docs.append((f"{file_path.name}#{_slugify(title)}", title, body))
 
             for line in raw.splitlines():
                 heading_match = re.match(r"^#{1,3}\s+(.*)$", line.strip())

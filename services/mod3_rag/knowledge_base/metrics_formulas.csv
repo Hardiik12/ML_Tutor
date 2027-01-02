@@ -1,0 +1,9 @@
+concept,formula,diagnostic_signal,remediation
+Overfitting,L_total = L_data + (lambda/2)||w||_2^2,train_loss falling while val_loss rises (gap > 0.2),Early stopping; dropout; L2 decay; data augmentation; more data
+Underfitting,MSE = Bias^2 + Var + sigma^2,both train_loss and val_loss stay high,Increase model capacity; add informative features; lower regularization
+Gradient Descent Divergence,theta_{t+1} = theta_t - eta * grad_L,loss oscillates wildly or spikes to NaN,Lower learning rate; linear warmup; cosine decay; gradient clipping
+Vanishing Gradient,sigma'(0) = 0.25; 0.25^5 = 0.000977,early-layer gradient norms collapse near zero,Use ReLU/GELU; LayerNorm; residual skip connections; He init
+Precision,Precision = TP / (TP + FP),many false positives / noisy alerts,Raise classification probability threshold; inspect hard negatives
+Recall,Recall = TP / (TP + FN),many false negatives / missed fraud or disease,Lower threshold; apply class weights; track PR-AUC
+F1 Score,F1 = 2 * P * R / (P + R),high accuracy masking skewed class errors,Evaluate per-class F1 and confusion matrix instead of raw accuracy
+Scaled Attention,softmax((Q * K^T) / sqrt(d_k)) * V,flat saturated softmax weights at large d_k,Divide dot products by sqrt(d_k); add positional encodings or RoPE

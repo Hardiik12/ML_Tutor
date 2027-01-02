@@ -1,0 +1,44 @@
+[
+  {
+    "id": "solved-loss-overfitting",
+    "title": "Solved Problem: Overfitting Loss Curve & L2 Penalty",
+    "problem": "A model reaches train_loss=0.12 and val_loss=0.68 at epoch 10, with ||w||_2^2 = 4.0 and lambda = 0.01.",
+    "formula": "gap = val_loss - train_loss;  L_total = L_data + (lambda / 2) * ||w||_2^2",
+    "worked_solution": "Generalization gap = 0.68 - 0.12 = 0.56 (severe overfitting). L2 penalty = (0.01 / 2) * 4.0 = 0.02, so L_total = 0.12 + 0.02 = 0.14. Fix by restoring the minimum val_loss checkpoint (early stopping), adding dropout, and increasing L2 weight decay or training data."
+  },
+  {
+    "id": "solved-confusion-matrix",
+    "title": "Solved Problem: Imbalanced Confusion Matrix (TP/FP/FN/TN)",
+    "problem": "Evaluate a fraud detector with TP=2, FP=4, FN=8, TN=986 (total N=1000, only 10 real frauds).",
+    "formula": "Accuracy=(TP+TN)/N; Precision=TP/(TP+FP); Recall=TP/(TP+FN); F1=2*P*R/(P+R)",
+    "worked_solution": "Accuracy = (2+986)/1000 = 98.8% (misleading). Precision = 2/(2+4) = 0.333 (33.3%). Recall = 2/(2+8) = 0.200 (20.0%). F1 = 2*(0.333*0.200)/(0.333+0.200) = 0.250 (25.0%). Switch to PR-AUC, F1, class weights, and threshold tuning."
+  },
+  {
+    "id": "solved-gradient-step",
+    "title": "Solved Problem: Gradient Descent Divergence vs. Stable Step",
+    "problem": "Minimize L(theta) = theta^2 starting at theta_0 = 2.0. Compare learning rates eta=0.1 and eta=1.2.",
+    "formula": "theta_{t+1} = theta_t - eta * 2*theta_t",
+    "worked_solution": "At theta_0=2.0, gradient = 4.0 and loss = 4.0. With eta=0.1: theta_1 = 2.0 - 0.4 = 1.6 (loss=2.56, converging). With eta=1.2: theta_1 = 2.0 - 4.8 = -2.8 (loss=7.84, diverging)."
+  },
+  {
+    "id": "solved-vanishing-sigmoid",
+    "title": "Solved Problem: Vanishing Gradient Through 5 Sigmoid Layers",
+    "problem": "Compute the worst-case gradient attenuation factor across 5 consecutive sigmoid layers at z=0.",
+    "formula": "sigma'(z) = sigma(z)*(1 - sigma(z));  factor = (0.25)^L",
+    "worked_solution": "At z=0, sigma(0)=0.5 so sigma'(0)=0.5*0.5=0.25. Across L=5 layers: 0.25^5 = 1/1024 ≈ 0.000977 (less than 0.1% of the output gradient survives). Replace sigmoid with ReLU/GELU and add residual skip connections."
+  },
+  {
+    "id": "solved-scaled-attention",
+    "title": "Solved Problem: Scaled Dot-Product Attention",
+    "problem": "With head dimension d_k=64 and raw query-key dot products [8, 0], compare unscaled vs. scaled softmax.",
+    "formula": "Attention(Q,K,V) = softmax((Q*K^T)/sqrt(d_k)) * V",
+    "worked_solution": "Unscaled softmax([8, 0]) ≈ [0.9997, 0.0003] (saturated, near-zero gradient). Since sqrt(64)=8, scaled logits are [1.0, 0.0], giving softmax([1.0, 0.0]) ≈ [0.731, 0.269] with healthy gradient flow."
+  },
+  {
+    "id": "solved-bias-variance",
+    "title": "Solved Problem: Bias-Variance Error Decomposition",
+    "problem": "Estimate expected MSE when model Bias=0.50, Variance=0.10, and irreducible noise sigma^2=0.05.",
+    "formula": "E[(y - f_hat)^2] = Bias^2 + Var + sigma^2",
+    "worked_solution": "Bias^2 = 0.50^2 = 0.25. Total expected MSE = 0.25 + 0.10 + 0.05 = 0.40. Because Bias^2 contributes 62.5% of total error, the model is underfitting; increase capacity or relax regularization."
+  }
+]

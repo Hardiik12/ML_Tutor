@@ -5,137 +5,308 @@
     "device": "cpu",
     "arch": "x86_64"
   },
-  "encoder_classifier": {
-    "best_epoch": 1,
-    "dataset_sha256": "dc548c0596c5f0dfb48e9a849dc8830271f0a99896389b076f0e53453ae3767f",
-    "splits": {
-      "train": 18,
-      "val": 6,
-      "test": 6
+  "datasets": {
+    "encoder_classifier": {
+      "source": "services/mod2_transformers/datasets/classifier_dataset.jsonl",
+      "raw_rows": 120,
+      "cleaned_rows": 120,
+      "dropped_empty": 0,
+      "dropped_duplicates": 0,
+      "sha256": "a5dc1aded3dc002aa5a5e13115e3928ca60a5636b8c2f7debadff44bc559e531",
+      "class_distribution": {
+        "backpropagation_gradients": 20,
+        "bias_variance_tradeoff": 20,
+        "class_imbalance_metrics": 20,
+        "gradient_descent_learning_rate": 20,
+        "overfitting_regularization": 20,
+        "transformers_attention": 20
+      }
     },
+    "decoder_qgen": {
+      "source": "services/mod2_transformers/datasets/qgen_dataset.jsonl",
+      "rows": 48,
+      "sha256": "02e00eb971bc78bf446307c31846954fd4394cf23f38f2ffb1f2b5861397f416"
+    },
+    "encoder_decoder_summariser": {
+      "source": "services/mod2_transformers/datasets/summary_dataset.jsonl",
+      "rows": 30,
+      "sha256": "98b03ede94c87c0ce953c0c59829c42cddace49383ebc7a7d7c41ba457be93c7"
+    },
+    "licence": "Project-original (repository licence; zero third-party text copied)",
+    "cleaning": "Control-char stripping, whitespace collapse, empty-row drop, label validation, case-insensitive deduplication"
+  },
+  "encoder_classifier": {
+    "splits": {
+      "seed": 42,
+      "ratios": {
+        "train": 0.7,
+        "val": 0.15,
+        "test": 0.15
+      },
+      "counts": {
+        "train": 84,
+        "val": 18,
+        "test": 18
+      },
+      "overlap_count": 0,
+      "class_counts": {
+        "train": {
+          "backpropagation_gradients": 14,
+          "bias_variance_tradeoff": 14,
+          "class_imbalance_metrics": 14,
+          "gradient_descent_learning_rate": 14,
+          "overfitting_regularization": 14,
+          "transformers_attention": 14
+        },
+        "val": {
+          "backpropagation_gradients": 3,
+          "bias_variance_tradeoff": 3,
+          "class_imbalance_metrics": 3,
+          "gradient_descent_learning_rate": 3,
+          "overfitting_regularization": 3,
+          "transformers_attention": 3
+        },
+        "test": {
+          "backpropagation_gradients": 3,
+          "bias_variance_tradeoff": 3,
+          "class_imbalance_metrics": 3,
+          "gradient_descent_learning_rate": 3,
+          "overfitting_regularization": 3,
+          "transformers_attention": 3
+        }
+      }
+    },
+    "hyperparameters": {
+      "n_layers": 2,
+      "n_heads": 4,
+      "d_model": 128,
+      "d_ff": 256,
+      "max_seq_len": 128,
+      "dropout": 0.15,
+      "batch_size": 8,
+      "epochs": 20,
+      "learning_rate": 0.0005,
+      "weight_decay": 0.01,
+      "warmup_ratio": 0.1
+    },
+    "best_epoch": 8,
     "history": [
       {
         "epoch": 1,
-        "train_loss": 1.8634,
-        "val_loss": 1.7905,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.1944
+        "train_loss": 1.7729,
+        "val_loss": 1.8415,
+        "val_accuracy": 0.1111,
+        "val_macro_f1": 0.0889
       },
       {
         "epoch": 2,
-        "train_loss": 1.7501,
-        "val_loss": 1.7926,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.2333
+        "train_loss": 1.764,
+        "val_loss": 1.8239,
+        "val_accuracy": 0.2222,
+        "val_macro_f1": 0.1692
       },
       {
         "epoch": 3,
-        "train_loss": 1.7412,
-        "val_loss": 1.7976,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.25
+        "train_loss": 1.7075,
+        "val_loss": 1.8018,
+        "val_accuracy": 0.2222,
+        "val_macro_f1": 0.1692
       },
       {
         "epoch": 4,
-        "train_loss": 1.674,
-        "val_loss": 1.8032,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.2333
+        "train_loss": 1.6277,
+        "val_loss": 1.7774,
+        "val_accuracy": 0.2222,
+        "val_macro_f1": 0.1759
       },
       {
         "epoch": 5,
-        "train_loss": 1.6298,
-        "val_loss": 1.8081,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.2333
+        "train_loss": 1.5848,
+        "val_loss": 1.7521,
+        "val_accuracy": 0.2222,
+        "val_macro_f1": 0.181
       },
       {
         "epoch": 6,
-        "train_loss": 1.5793,
-        "val_loss": 1.8108,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.2333
+        "train_loss": 1.4784,
+        "val_loss": 1.7443,
+        "val_accuracy": 0.2778,
+        "val_macro_f1": 0.2111
       },
       {
         "epoch": 7,
-        "train_loss": 1.5452,
-        "val_loss": 1.8121,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.2333
+        "train_loss": 1.37,
+        "val_loss": 1.7524,
+        "val_accuracy": 0.2778,
+        "val_macro_f1": 0.2202
       },
       {
         "epoch": 8,
-        "train_loss": 1.5092,
-        "val_loss": 1.8126,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.2222
+        "train_loss": 1.2099,
+        "val_loss": 1.7124,
+        "val_accuracy": 0.2778,
+        "val_macro_f1": 0.2143
       },
       {
         "epoch": 9,
-        "train_loss": 1.5071,
-        "val_loss": 1.8129,
-        "val_accuracy": 0.3333,
-        "val_macro_f1": 0.2222
+        "train_loss": 1.023,
+        "val_loss": 1.7125,
+        "val_accuracy": 0.2778,
+        "val_macro_f1": 0.2143
       },
       {
         "epoch": 10,
-        "train_loss": 1.5347,
-        "val_loss": 1.8129,
+        "train_loss": 0.9115,
+        "val_loss": 1.878,
         "val_accuracy": 0.3333,
-        "val_macro_f1": 0.2222
+        "val_macro_f1": 0.2976
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.7661,
+        "val_loss": 1.876,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.292
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.6263,
+        "val_loss": 1.8975,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.292
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.4955,
+        "val_loss": 2.0655,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.2976
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.4374,
+        "val_loss": 2.2993,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.2976
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.4228,
+        "val_loss": 2.2543,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.2976
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.3527,
+        "val_loss": 2.1807,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.292
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.2939,
+        "val_loss": 2.2052,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.292
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.3165,
+        "val_loss": 2.2182,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.292
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.3023,
+        "val_loss": 2.2247,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.292
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.315,
+        "val_loss": 2.2252,
+        "val_accuracy": 0.3333,
+        "val_macro_f1": 0.292
       }
     ],
-    "test_loss": 1.8007,
+    "test_loss": 1.8275,
     "test_metrics": {
-      "samples": 6,
-      "accuracy": 0.1667,
-      "macro_precision": 0.0278,
-      "macro_recall": 0.1667,
-      "macro_f1": 0.0476,
+      "samples": 18,
+      "accuracy": 0.3333,
+      "macro_precision": 0.2111,
+      "macro_recall": 0.3333,
+      "macro_f1": 0.2457,
       "per_class": {
         "overfitting_regularization": {
-          "precision": 0.1667,
-          "recall": 1.0,
-          "f1": 0.2857,
-          "support": 1
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667,
+          "support": 3
         },
         "bias_variance_tradeoff": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "support": 1
+          "support": 3
         },
         "gradient_descent_learning_rate": {
-          "precision": 0.0,
-          "recall": 0.0,
-          "f1": 0.0,
-          "support": 1
+          "precision": 0.4,
+          "recall": 0.6667,
+          "f1": 0.5,
+          "support": 3
         },
         "backpropagation_gradients": {
-          "precision": 0.0,
-          "recall": 0.0,
-          "f1": 0.0,
-          "support": 1
+          "precision": 0.2,
+          "recall": 0.6667,
+          "f1": 0.3077,
+          "support": 3
         },
         "class_imbalance_metrics": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "support": 1
+          "support": 3
         },
         "transformers_attention": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "support": 1
+          "support": 3
         }
       },
       "confusion_matrix": [
         [
+          2,
+          0,
           1,
           0,
           0,
+          0
+        ],
+        [
           0,
+          0,
+          1,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          2,
           0,
           0
         ],
@@ -143,171 +314,397 @@
           1,
           0,
           0,
-          0,
-          0,
-          0
-        ],
-        [
-          1,
-          0,
-          0,
-          0,
+          2,
           0,
           0
         ],
         [
-          1,
           0,
           0,
           0,
-          0,
-          0
-        ],
-        [
-          1,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          1,
-          0,
-          0,
-          0,
+          3,
           0,
           0
         ]
       ]
     }
   },
-  "decoder_causal_lm": {
-    "vocab_size": 159,
-    "train_examples": 8,
-    "val_examples": 2,
+  "decoder_qgen": {
+    "vocab_size": 263,
+    "splits": {
+      "train": 34,
+      "val": 7,
+      "test": 7
+    },
+    "best_epoch": 12,
     "history": [
       {
         "epoch": 1,
-        "train_loss": 5.198,
-        "train_ppl": 180.9147,
-        "val_loss": 5.1595,
-        "val_ppl": 174.0758
+        "train_loss": 5.7149,
+        "val_loss": 5.6258,
+        "val_ppl": 277.4836
       },
       {
         "epoch": 2,
-        "train_loss": 5.1547,
-        "train_ppl": 173.2473,
-        "val_loss": 5.1459,
-        "val_ppl": 171.7249
+        "train_loss": 5.4627,
+        "val_loss": 5.3339,
+        "val_ppl": 207.2536
       },
       {
         "epoch": 3,
-        "train_loss": 5.1049,
-        "train_ppl": 164.8283,
-        "val_loss": 5.1366,
-        "val_ppl": 170.1318
+        "train_loss": 4.989,
+        "val_loss": 5.0438,
+        "val_ppl": 155.0613
       },
       {
         "epoch": 4,
-        "train_loss": 5.0643,
-        "train_ppl": 158.2631,
-        "val_loss": 5.1318,
-        "val_ppl": 169.317
+        "train_loss": 4.5331,
+        "val_loss": 4.8576,
+        "val_ppl": 128.7092
       },
       {
         "epoch": 5,
-        "train_loss": 5.0433,
-        "train_ppl": 154.9787,
-        "val_loss": 5.1304,
-        "val_ppl": 169.093
-      }
-    ],
-    "sampling_ablation": {
-      "prompt": "Q: What causes overfitting?",
-      "seed": 42,
-      "results": [
-        {
-          "temperature": 0.3,
-          "top_k": 3,
-          "top_p": 0.9,
-          "active_tokens": 3,
-          "entropy": 1.0781,
-          "sampled_token": "token"
-        },
-        {
-          "temperature": 0.8,
-          "top_k": 5,
-          "top_p": 0.9,
-          "active_tokens": 5,
-          "entropy": 1.6029,
-          "sampled_token": "token"
-        },
-        {
-          "temperature": 1.4,
-          "top_k": 0,
-          "top_p": 0.95,
-          "active_tokens": 143,
-          "entropy": 4.9091,
-          "sampled_token": "order"
-        }
-      ]
-    }
-  },
-  "encoder_decoder_summariser": {
-    "train_examples": 4,
-    "val_examples": 2,
-    "vocab_size": 111,
-    "history": [
-      {
-        "epoch": 1,
-        "train_loss": 4.8679,
-        "val_loss": 5.5916,
-        "val_ppl": 268.1685
-      },
-      {
-        "epoch": 2,
-        "train_loss": 4.6285,
-        "val_loss": 5.6848,
-        "val_ppl": 294.3577
-      },
-      {
-        "epoch": 3,
-        "train_loss": 4.336,
-        "val_loss": 5.7367,
-        "val_ppl": 310.0262
-      },
-      {
-        "epoch": 4,
-        "train_loss": 4.1606,
-        "val_loss": 5.7646,
-        "val_ppl": 318.7985
-      },
-      {
-        "epoch": 5,
-        "train_loss": 4.0197,
-        "val_loss": 5.7692,
-        "val_ppl": 320.2806
+        "train_loss": 4.1792,
+        "val_loss": 4.7147,
+        "val_ppl": 111.5768
       },
       {
         "epoch": 6,
-        "train_loss": 3.8891,
-        "val_loss": 5.7684,
-        "val_ppl": 320.0252
+        "train_loss": 3.8911,
+        "val_loss": 4.5887,
+        "val_ppl": 98.3644
       },
       {
         "epoch": 7,
-        "train_loss": 3.8469,
-        "val_loss": 5.7656,
-        "val_ppl": 319.1216
+        "train_loss": 3.6451,
+        "val_loss": 4.5047,
+        "val_ppl": 90.4436
       },
       {
         "epoch": 8,
-        "train_loss": 3.7633,
-        "val_loss": 5.7643,
-        "val_ppl": 318.7192
+        "train_loss": 3.423,
+        "val_loss": 4.4677,
+        "val_ppl": 87.155
+      },
+      {
+        "epoch": 9,
+        "train_loss": 3.2262,
+        "val_loss": 4.4639,
+        "val_ppl": 86.824
+      },
+      {
+        "epoch": 10,
+        "train_loss": 3.0624,
+        "val_loss": 4.4576,
+        "val_ppl": 86.2841
+      },
+      {
+        "epoch": 11,
+        "train_loss": 2.9161,
+        "val_loss": 4.4462,
+        "val_ppl": 85.3059
+      },
+      {
+        "epoch": 12,
+        "train_loss": 2.7857,
+        "val_loss": 4.4374,
+        "val_ppl": 84.5554
+      },
+      {
+        "epoch": 13,
+        "train_loss": 2.6724,
+        "val_loss": 4.4428,
+        "val_ppl": 85.0154
+      },
+      {
+        "epoch": 14,
+        "train_loss": 2.5675,
+        "val_loss": 4.4485,
+        "val_ppl": 85.4961
+      },
+      {
+        "epoch": 15,
+        "train_loss": 2.4779,
+        "val_loss": 4.4514,
+        "val_ppl": 85.7443
+      },
+      {
+        "epoch": 16,
+        "train_loss": 2.4175,
+        "val_loss": 4.4574,
+        "val_ppl": 86.2637
+      },
+      {
+        "epoch": 17,
+        "train_loss": 2.3476,
+        "val_loss": 4.4613,
+        "val_ppl": 86.6027
+      },
+      {
+        "epoch": 18,
+        "train_loss": 2.2981,
+        "val_loss": 4.4619,
+        "val_ppl": 86.6478
+      },
+      {
+        "epoch": 19,
+        "train_loss": 2.2594,
+        "val_loss": 4.4608,
+        "val_ppl": 86.5525
+      },
+      {
+        "epoch": 20,
+        "train_loss": 2.2312,
+        "val_loss": 4.4602,
+        "val_ppl": 86.5034
+      },
+      {
+        "epoch": 21,
+        "train_loss": 2.216,
+        "val_loss": 4.4608,
+        "val_ppl": 86.5567
+      },
+      {
+        "epoch": 22,
+        "train_loss": 2.2049,
+        "val_loss": 4.4616,
+        "val_ppl": 86.6273
+      },
+      {
+        "epoch": 23,
+        "train_loss": 2.1826,
+        "val_loss": 4.4623,
+        "val_ppl": 86.6831
+      },
+      {
+        "epoch": 24,
+        "train_loss": 2.1876,
+        "val_loss": 4.4626,
+        "val_ppl": 86.7097
+      },
+      {
+        "epoch": 25,
+        "train_loss": 2.1845,
+        "val_loss": 4.4626,
+        "val_ppl": 86.7134
+      }
+    ],
+    "test_loss": 4.4044,
+    "test_ppl": 81.8079,
+    "question_validity_rate": 0.6667,
+    "distinct_1": 0.9,
+    "sampling_tests": [
+      {
+        "temperature": 0.3,
+        "top_k": 3,
+        "top_p": 0.85,
+        "prompt": "Topic: overfitting loss curve -> Question:",
+        "generated": "how does increasing k in k-nearest neighbors",
+        "ends_with_question_mark": false,
+        "token_count": 7
+      },
+      {
+        "temperature": 0.8,
+        "top_k": 10,
+        "top_p": 0.9,
+        "prompt": "Topic: overfitting loss curve -> Question:",
+        "generated": "how does adamw and values into evaluation?",
+        "ends_with_question_mark": true,
+        "token_count": 7
+      },
+      {
+        "temperature": 1.2,
+        "top_k": 0,
+        "top_p": 0.95,
+        "prompt": "Topic: overfitting loss curve -> Question:",
+        "generated": "l2 topic: stratified l1 small stopping dynamically bias attention -> use test too k-fold use gradients?",
+        "ends_with_question_mark": true,
+        "token_count": 16
       }
     ]
   },
-  "analysis": "All three PyTorch Transformer families trained cleanly offline on CPU. On the tiny built-in seed corpora (18/6/6 classifier, 8/2 causal LM, 4/2 seq2seq), the encoder and seq2seq models exhibit expected small-sample overfitting (best val_loss at epoch 1), confirming the pipeline works and highlighting the need for larger curated JSONL datasets in Review 2/3."
+  "encoder_decoder_summariser": {
+    "vocab_size": 369,
+    "splits": {
+      "train": 18,
+      "val": 6,
+      "test": 6
+    },
+    "best_epoch": 1,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 5.9954,
+        "val_loss": 6.2813,
+        "val_ppl": 534.5019
+      },
+      {
+        "epoch": 2,
+        "train_loss": 5.732,
+        "val_loss": 6.3196,
+        "val_ppl": 555.3366
+      },
+      {
+        "epoch": 3,
+        "train_loss": 5.3411,
+        "val_loss": 6.3426,
+        "val_ppl": 568.2504
+      },
+      {
+        "epoch": 4,
+        "train_loss": 5.0245,
+        "val_loss": 6.3995,
+        "val_ppl": 601.5321
+      },
+      {
+        "epoch": 5,
+        "train_loss": 4.6803,
+        "val_loss": 6.4763,
+        "val_ppl": 649.5568
+      },
+      {
+        "epoch": 6,
+        "train_loss": 4.3953,
+        "val_loss": 6.4787,
+        "val_ppl": 651.125
+      },
+      {
+        "epoch": 7,
+        "train_loss": 4.0628,
+        "val_loss": 6.4007,
+        "val_ppl": 602.2955
+      },
+      {
+        "epoch": 8,
+        "train_loss": 3.7529,
+        "val_loss": 6.3687,
+        "val_ppl": 583.301
+      },
+      {
+        "epoch": 9,
+        "train_loss": 3.4955,
+        "val_loss": 6.3854,
+        "val_ppl": 593.1504
+      },
+      {
+        "epoch": 10,
+        "train_loss": 3.3054,
+        "val_loss": 6.3818,
+        "val_ppl": 591.0013
+      },
+      {
+        "epoch": 11,
+        "train_loss": 3.0659,
+        "val_loss": 6.4144,
+        "val_ppl": 610.5514
+      },
+      {
+        "epoch": 12,
+        "train_loss": 2.8845,
+        "val_loss": 6.4465,
+        "val_ppl": 630.519
+      },
+      {
+        "epoch": 13,
+        "train_loss": 2.7062,
+        "val_loss": 6.4369,
+        "val_ppl": 624.4841
+      },
+      {
+        "epoch": 14,
+        "train_loss": 2.5509,
+        "val_loss": 6.4482,
+        "val_ppl": 631.5471
+      },
+      {
+        "epoch": 15,
+        "train_loss": 2.4344,
+        "val_loss": 6.4801,
+        "val_ppl": 652.0418
+      },
+      {
+        "epoch": 16,
+        "train_loss": 2.3173,
+        "val_loss": 6.4942,
+        "val_ppl": 661.3197
+      },
+      {
+        "epoch": 17,
+        "train_loss": 2.2231,
+        "val_loss": 6.4913,
+        "val_ppl": 659.3964
+      },
+      {
+        "epoch": 18,
+        "train_loss": 2.1552,
+        "val_loss": 6.4968,
+        "val_ppl": 662.9849
+      },
+      {
+        "epoch": 19,
+        "train_loss": 2.105,
+        "val_loss": 6.506,
+        "val_ppl": 669.1132
+      },
+      {
+        "epoch": 20,
+        "train_loss": 2.0601,
+        "val_loss": 6.5154,
+        "val_ppl": 675.4718
+      },
+      {
+        "epoch": 21,
+        "train_loss": 2.0338,
+        "val_loss": 6.519,
+        "val_ppl": 677.8969
+      },
+      {
+        "epoch": 22,
+        "train_loss": 1.9892,
+        "val_loss": 6.5197,
+        "val_ppl": 678.3801
+      },
+      {
+        "epoch": 23,
+        "train_loss": 1.9699,
+        "val_loss": 6.5186,
+        "val_ppl": 677.6352
+      },
+      {
+        "epoch": 24,
+        "train_loss": 1.9746,
+        "val_loss": 6.5174,
+        "val_ppl": 676.834
+      },
+      {
+        "epoch": 25,
+        "train_loss": 1.9802,
+        "val_loss": 6.5172,
+        "val_ppl": 676.7133
+      }
+    ],
+    "test_loss": 6.4202,
+    "test_ppl": 614.0954,
+    "test_mean_token_f1": 0.0165,
+    "sample_summaries": [
+      {
+        "source": "Transformers process tokens in parallel using scaled dot-product self-attention divided by sqrt(d_k)",
+        "reference": "Self-attention scales QK^T by sqrt(d_k) and needs positional encodings for order.",
+        "predicted": "train-val underlying large errors chain structure, missed before against thresholds, forests specialize against minority-class when early specialize skip to errors bias; errors exploding softmax by structure, to errors informative testing, controls",
+        "token_f1": 0.0476
+      },
+      {
+        "source": "Raising the binary classification probability threshold makes positive predictions stricter, increas",
+        "reference": "Higher thresholds raise precision and lower recall.",
+        "predicted": "train-val underlying large errors chain structure, missed before against thresholds, forests specialize against minority-class when early specialize skip to errors grounded errors exploding softmax by structure, to errors informative testing, controls",
+        "token_f1": 0.0
+      },
+      {
+        "source": "The F1 score is the harmonic mean of precision and recall, dropping sharply if either metric is low.",
+        "reference": "F1 balances precision and recall via their harmonic mean.",
+        "predicted": "train-val underlying large errors generalization. specialize small bagging decay capacity, hallucinating overfitting; overfitting; indicates early specialize skip cosine softmax, estimates. adaptive against estimates. adaptive specialize threshold. bagging to against controls",
+        "token_f1": 0.0
+      }
+    ]
+  }
 }

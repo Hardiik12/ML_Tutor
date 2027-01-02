@@ -4,16 +4,56 @@
     "services/mod3_rag/knowledge_base",
     "services/mod3_rag/sample_corpus"
   ],
-  "documents_indexed": 26,
-  "chunks_indexed": 26,
+  "source_formats": [
+    ".csv",
+    ".json",
+    ".md"
+  ],
+  "documents_indexed": 40,
+  "chunks_indexed": 41,
+  "chunk_size": 80,
+  "overlap": 20,
   "top_k": 5,
-  "min_score": 0.15,
+  "min_score": 0.18,
   "total_questions": 20,
   "retrieval_hits": 20,
   "retrieval_hit_rate": 1.0,
   "mean_keyword_recall": 0.8325,
   "faithfulness_score": 1.0,
-  "note": "Evaluated offline with deterministic hashed unigram+bigram embeddings and extractive citation-grounded synthesis. Faithfulness measures content-token support within retrieved chunks; re-run against ChromaDB/FAISS + sentence-transformers + LLM answers for final grading.",
+  "out_of_domain_abstention_rate": 1.0,
+  "abstention_checks": [
+    {
+      "question": "medieval sourdough baking fermentation recipe",
+      "abstained": true,
+      "citations_returned": 0,
+      "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
+    },
+    {
+      "question": "fifa world cup penalty shootout rules",
+      "abstained": true,
+      "citations_returned": 0,
+      "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
+    },
+    {
+      "question": "how to prune tomato plants in summer",
+      "abstained": true,
+      "citations_returned": 0,
+      "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
+    },
+    {
+      "question": "classical guitar fingerpicking chord progression",
+      "abstained": true,
+      "citations_returned": 0,
+      "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
+    },
+    {
+      "question": "best airline baggage allowance for europe flights",
+      "abstained": true,
+      "citations_returned": 0,
+      "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
+    }
+  ],
+  "note": "Evaluated offline across mixed knowledge sources (.md, .json, .csv) using hashed unigram+bigram embeddings and extractive citation-grounded synthesis.",
   "results": [
     {
       "id": 1,
@@ -112,7 +152,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#7-overfitting",
-        "ml_concepts.md#overfitting-and-regularization"
+        "ml_concepts.md#overfitting-and-regularization",
+        "metrics_formulas.csv#overfitting"
       ],
       "top_score": 0.375,
       "status": "evaluated"
@@ -125,7 +166,8 @@
       "keyword_recall": 0.5,
       "faithfulness_score": 1.0,
       "top_sources": [
-        "machine_learning_basics.md#8-underfitting"
+        "machine_learning_basics.md#8-underfitting",
+        "metrics_formulas.csv#underfitting"
       ],
       "top_score": 0.3345,
       "status": "evaluated"
@@ -139,7 +181,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#9-bias-variance-tradeoff",
-        "ml_concepts.md#bias-variance-tradeoff"
+        "ml_concepts.md#bias-variance-tradeoff",
+        "solved_problems.json#solved-bias-variance"
       ],
       "top_score": 0.7093,
       "status": "evaluated"
@@ -179,8 +222,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#12-gradient-descent",
-        "ml_concepts.md#gradient-descent-and-optimization",
-        "ml_concepts.md#backpropagation-and-gradient-flow"
+        "metrics_formulas.csv#gradient-descent-divergence",
+        "ml_concepts.md#gradient-descent-and-optimization"
       ],
       "top_score": 0.6028,
       "status": "evaluated"
@@ -195,7 +238,7 @@
       "top_sources": [
         "machine_learning_basics.md#13-loss-function",
         "machine_learning_basics.md#12-gradient-descent",
-        "ml_concepts.md#overfitting-and-regularization"
+        "solved_problems.json#solved-loss-overfitting"
       ],
       "top_score": 0.5608,
       "status": "evaluated"
@@ -209,7 +252,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#14-confusion-matrix",
-        "ml_concepts.md#evaluation-metrics-and-class-imbalance"
+        "ml_concepts.md#evaluation-metrics-and-class-imbalance",
+        "metrics_formulas.csv#f1-score"
       ],
       "top_score": 0.4786,
       "status": "evaluated"
@@ -223,8 +267,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#15-precision",
-        "machine_learning_basics.md#17-f1-score",
-        "ml_concepts.md#evaluation-metrics-and-class-imbalance"
+        "metrics_formulas.csv#precision",
+        "machine_learning_basics.md#17-f1-score"
       ],
       "top_score": 0.5819,
       "status": "evaluated"
@@ -238,8 +282,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#16-recall",
-        "machine_learning_basics.md#17-f1-score",
-        "ml_concepts.md#evaluation-metrics-and-class-imbalance"
+        "metrics_formulas.csv#recall",
+        "machine_learning_basics.md#17-f1-score"
       ],
       "top_score": 0.6191,
       "status": "evaluated"
@@ -253,8 +297,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#17-f1-score",
-        "ml_concepts.md#evaluation-metrics-and-class-imbalance",
-        "machine_learning_basics.md#14-confusion-matrix"
+        "metrics_formulas.csv#f1-score",
+        "ml_concepts.md#evaluation-metrics-and-class-imbalance"
       ],
       "top_score": 0.5765,
       "status": "evaluated"

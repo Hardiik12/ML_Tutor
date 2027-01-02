@@ -1,4 +1,4 @@
-"""Evaluate Module 3 RAG retrieval hit rate and answer faithfulness on 20 ML questions."""
+"""Evaluate Module 3 RAG retrieval hit rate, faithfulness (20 ML Qs), and abstentions."""
 
 from __future__ import annotations
 
@@ -29,6 +29,13 @@ CORPUS_DIRS = (
     REPO_ROOT / "services" / "mod3_rag" / "knowledge_base",
     REPO_ROOT / "services" / "mod3_rag" / "sample_corpus",
 )
+OUT_OF_DOMAIN_QUESTIONS = (
+    "medieval sourdough baking fermentation recipe",
+    "fifa world cup penalty shootout rules",
+    "how to prune tomato plants in summer",
+    "classical guitar fingerpicking chord progression",
+    "best airline baggage allowance for europe flights",
+)
 _STOPWORDS = frozenset(
     {
         "a", "an", "and", "are", "as", "at", "be", "by", "can", "for", "from",
@@ -58,6 +65,7 @@ def evaluate() -> dict:
             docs.extend(load_corpus_documents(folder))
 
     chunks = chunk_documents(docs, chunk_size=DEFAULT_CHUNK_SIZE, overlap=DEFAULT_OVERLAP)
+    source_formats = sorted({Path(d[0].split("#", 1)[0]).suffix.lower() for d in docs})
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         store = LocalJsonVectorStore(tmp_dir)
@@ -97,15 +105,31 @@ def evaluate() -> dict:
                 }
             )
 
+        abstention_checks = []
+        for ood_q in OUT_OF_DOMAIN_QUESTIONS:
+            g = store.retrieve_grounded(ood_q, top_k=DEFAULT_TOP_K, min_score=DEFAULT_MIN_SCORE)
+            abstention_checks.append(
+                {
+                    "question": ood_q,
+                    "abstained": g.abstained,
+                    "citations_returned": len(g.citations),
+                    "reason": g.abstention_reason,
+                }
+            )
+
     total = len(results)
     hits = sum(1 for r in results if r["retrieval_hit"])
     faith_values = [r["faithfulness_score"] for r in results if r["faithfulness_score"] is not None]
+    ood_abstained = sum(1 for c in abstention_checks if c["abstained"])
 
     report = {
         "backend": "local_hashed_tfidf_2048",
         "corpus_sources": [str(p.relative_to(REPO_ROOT)) for p in CORPUS_DIRS if p.exists()],
+        "source_formats": source_formats,
         "documents_indexed": len(docs),
         "chunks_indexed": len(chunks),
+        "chunk_size": DEFAULT_CHUNK_SIZE,
+        "overlap": DEFAULT_OVERLAP,
         "top_k": DEFAULT_TOP_K,
         "min_score": DEFAULT_MIN_SCORE,
         "total_questions": total,
@@ -113,19 +137,20 @@ def evaluate() -> dict:
         "retrieval_hit_rate": round(hits / total, 4) if total else 0.0,
         "mean_keyword_recall": round(sum(r["keyword_recall"] for r in results) / total, 4) if total else 0.0,
         "faithfulness_score": round(sum(faith_values) / len(faith_values), 4) if faith_values else None,
+        "out_of_domain_abstention_rate": round(ood_abstained / len(abstention_checks), 4),
+        "abstention_checks": abstention_checks,
         "note": (
-            "Evaluated offline with deterministic hashed unigram+bigram embeddings and extractive "
-            "citation-grounded synthesis. Faithfulness measures content-token support within retrieved chunks; "
-            "re-run against ChromaDB/FAISS + sentence-transformers + LLM answers for final grading."
+            "Evaluated offline across mixed knowledge sources (.md, .json, .csv) using hashed "
+            "unigram+bigram embeddings and extractive citation-grounded synthesis."
         ),
         "results": results,
     }
 
-    REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    REPORT_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
 if __name__ == "__main__":
     summary = evaluate()
-    print(json.dumps({k: v for k, v in summary.items() if k != "results"}, indent=2))
+    print(json.dumps({k: v for k, v in summary.items() if k not in {"results"}}, indent=2))
     print(f"\nReport saved to: {REPORT_PATH}")

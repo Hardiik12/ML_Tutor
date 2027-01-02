@@ -1,0 +1,120 @@
+{"text": "Validation loss keeps rising after epoch five while training loss keeps dropping.", "label": "overfitting_regularization"}
+{"text": "Training accuracy reached 99 percent but test accuracy stayed at 71 percent.", "label": "overfitting_regularization"}
+{"text": "Should I add dropout layers when my network memorizes the training set?", "label": "overfitting_regularization"}
+{"text": "L2 weight decay penalized large weights and narrowed the generalization gap.", "label": "overfitting_regularization"}
+{"text": "Early stopping saved the checkpoint at the lowest validation loss epoch.", "label": "overfitting_regularization"}
+{"text": "Does training for more epochs always improve unseen validation performance?", "label": "overfitting_regularization"}
+{"text": "Data augmentation reduced overfitting on the small medical imaging dataset.", "label": "overfitting_regularization"}
+{"text": "The loss curve shows training error near zero and validation error diverging upward.", "label": "overfitting_regularization"}
+{"text": "Adding weight decay lambda equals 0.01 smoothed the decision boundary.", "label": "overfitting_regularization"}
+{"text": "My decision tree fits every training point perfectly yet fails on new samples.", "label": "overfitting_regularization"}
+{"text": "Why does increasing model size hurt test loss after a certain point?", "label": "overfitting_regularization"}
+{"text": "Label smoothing and dropout lowered overconfidence on the validation split.", "label": "overfitting_regularization"}
+{"text": "The model learned spurious noise instead of generalizable structure.", "label": "overfitting_regularization"}
+{"text": "How does early stopping prevent memorizing late-epoch training noise?", "label": "overfitting_regularization"}
+{"text": "My neural net has a huge train-val loss gap of 0.56 after epoch ten.", "label": "overfitting_regularization"}
+{"text": "Should dropout be turned off at test time after regularizing training?", "label": "overfitting_regularization"}
+{"text": "High variance causes the fitted curve to wiggle sharply between training folds.", "label": "overfitting_regularization"}
+{"text": "Reducing polynomial degree from fifteen to three cut validation MSE.", "label": "overfitting_regularization"}
+{"text": "Batch norm and L2 penalty together improved out-of-sample generalization.", "label": "overfitting_regularization"}
+{"text": "Collecting more diverse labeled examples narrowed the overfitting gap.", "label": "overfitting_regularization"}
+{"text": "Both training loss and validation loss remain flat and high across epochs.", "label": "bias_variance_tradeoff"}
+{"text": "A linear classifier cannot separate concentric circular clusters.", "label": "bias_variance_tradeoff"}
+{"text": "Will adding stronger regularization help when my model is underfitting?", "label": "bias_variance_tradeoff"}
+{"text": "Increasing polynomial degree lowered bias while raising model variance.", "label": "bias_variance_tradeoff"}
+{"text": "Expected MSE decomposes into bias squared plus variance plus irreducible noise.", "label": "bias_variance_tradeoff"}
+{"text": "Low model capacity yields systematic errors on both train and test sets.", "label": "bias_variance_tradeoff"}
+{"text": "How does increasing k in k-NN trade off bias against variance?", "label": "bias_variance_tradeoff"}
+{"text": "Cross-validation helps pick complexity that balances underfitting and overfitting.", "label": "bias_variance_tradeoff"}
+{"text": "Relaxing L2 weight decay allowed the underfit regression line to capture curvature.", "label": "bias_variance_tradeoff"}
+{"text": "Adding interaction features reduced training bias from 0.60 down to 0.15.", "label": "bias_variance_tradeoff"}
+{"text": "Random forests average independent deep trees to reduce prediction variance.", "label": "bias_variance_tradeoff"}
+{"text": "Gradient boosting fits shallow trees sequentially to lower high bias.", "label": "bias_variance_tradeoff"}
+{"text": "Why do overly simple assumptions cause poor scores even on training data?", "label": "bias_variance_tradeoff"}
+{"text": "The learning curve shows train and validation error converging together at a high value.", "label": "bias_variance_tradeoff"}
+{"text": "A small value of k in nearest neighbors creates low bias and high variance.", "label": "bias_variance_tradeoff"}
+{"text": "My shallow depth-one stump underfits the nonlinear classification boundary.", "label": "bias_variance_tradeoff"}
+{"text": "Compute total error when bias is 0.5, variance is 0.1, and noise is 0.05.", "label": "bias_variance_tradeoff"}
+{"text": "Excessive dropout pushed the model into high-bias underfitting.", "label": "bias_variance_tradeoff"}
+{"text": "Adding more training rows rarely fixes a strongly underfitting high-bias model.", "label": "bias_variance_tradeoff"}
+{"text": "Model capacity determines where a learner sits along the bias-variance curve.", "label": "bias_variance_tradeoff"}
+{"text": "My SGD training loss oscillates wildly and jumps to NaN within ten updates.", "label": "gradient_descent_learning_rate"}
+{"text": "Does a larger learning rate always lead to faster convergence?", "label": "gradient_descent_learning_rate"}
+{"text": "Cosine annealing smoothly lowers the AdamW step size after linear warmup.", "label": "gradient_descent_learning_rate"}
+{"text": "A learning rate of 1e-7 makes parameter updates stall near initialization.", "label": "gradient_descent_learning_rate"}
+{"text": "Taking step size eta 1.2 on quadratic loss caused theta to overshoot and diverge.", "label": "gradient_descent_learning_rate"}
+{"text": "Why does AdamW decouple weight decay from adaptive second-moment scaling?", "label": "gradient_descent_learning_rate"}
+{"text": "Sweeping learning rate logarithmically from 1e-4 to 1e-2 stabilized training.", "label": "gradient_descent_learning_rate"}
+{"text": "Loss drops steadily when eta is 0.1 instead of overshooting the valley.", "label": "gradient_descent_learning_rate"}
+{"text": "Mini-batch gradient descent introduces step noise compared to full-batch updates.", "label": "gradient_descent_learning_rate"}
+{"text": "Linear warmup avoids unstable early Adam steps before cosine decay.", "label": "gradient_descent_learning_rate"}
+{"text": "Why does momentum help gradient descent navigate narrow ravines faster?", "label": "gradient_descent_learning_rate"}
+{"text": "My loss curve bounces up and down without decreasing every epoch.", "label": "gradient_descent_learning_rate"}
+{"text": "Decaying step size prevents orbiting around the local minimum late in training.", "label": "gradient_descent_learning_rate"}
+{"text": "Feature scaling improves conditioning so gradient descent converges sooner.", "label": "gradient_descent_learning_rate"}
+{"text": "What happens when theta_{t+1} = theta_t - eta * grad_L uses too big an eta?", "label": "gradient_descent_learning_rate"}
+{"text": "Learning rate schedulers adapt optimization speed across training epochs.", "label": "gradient_descent_learning_rate"}
+{"text": "High curvature directions diverge first when the optimizer step is too aggressive.", "label": "gradient_descent_learning_rate"}
+{"text": "Lowering eta by a factor of ten eliminated the loss spikes after epoch two.", "label": "gradient_descent_learning_rate"}
+{"text": "Exponential moving averages of squared gradients scale updates in Adam.", "label": "gradient_descent_learning_rate"}
+{"text": "A steep cliff in the loss surface requires careful step-size tuning.", "label": "gradient_descent_learning_rate"}
+{"text": "Deep sigmoid layers suffer from vanishing gradients during backpropagation.", "label": "backpropagation_gradients"}
+{"text": "Does backpropagation update weights directly or only compute partial derivatives?", "label": "backpropagation_gradients"}
+{"text": "Residual skip connections shorten gradient paths in very deep networks.", "label": "backpropagation_gradients"}
+{"text": "Gradient clipping capped norm at 1.0 to prevent exploding gradients.", "label": "backpropagation_gradients"}
+{"text": "Replacing sigmoid with ReLU or GELU reduced activation saturation.", "label": "backpropagation_gradients"}
+{"text": "At z equals zero, sigmoid derivative reaches its maximum value of 0.25.", "label": "backpropagation_gradients"}
+{"text": "Multiplying five local derivatives of 0.25 shrinks the signal below 0.001.", "label": "backpropagation_gradients"}
+{"text": "The chain rule propagates loss sensitivity from the output layer backward.", "label": "backpropagation_gradients"}
+{"text": "Layer normalization kept pre-activation variance stable during backprop.", "label": "backpropagation_gradients"}
+{"text": "Dead ReLU neurons output zero and receive zero gradient for negative inputs.", "label": "backpropagation_gradients"}
+{"text": "Early layers stopped learning because gradients vanished across twelve blocks.", "label": "backpropagation_gradients"}
+{"text": "Xavier and He initialization prevent gradients from collapsing or exploding.", "label": "backpropagation_gradients"}
+{"text": "Compute dL/dx using the chain rule product of Jacobians across layers.", "label": "backpropagation_gradients"}
+{"text": "Tanh still saturates at large magnitudes, causing slow gradient flow.", "label": "backpropagation_gradients"}
+{"text": "Unclipped recurrent gradients grew exponentially across long sequences.", "label": "backpropagation_gradients"}
+{"text": "Automatic differentiation builds a reverse-mode computation graph for grads.", "label": "backpropagation_gradients"}
+{"text": "Exploding gradients turn layer weights into inf or NaN during backward pass.", "label": "backpropagation_gradients"}
+{"text": "Leaky ReLU preserves a small negative slope so gradients keep flowing.", "label": "backpropagation_gradients"}
+{"text": "Residual addition passes the identity derivative of 1 backward directly.", "label": "backpropagation_gradients"}
+{"text": "Monitoring per-layer gradient norms catches saturation before loss plateaus.", "label": "backpropagation_gradients"}
+{"text": "Only one percent of transactions are fraud, so 99 percent accuracy is misleading.", "label": "class_imbalance_metrics"}
+{"text": "Which metric should replace accuracy on a heavily skewed binary dataset?", "label": "class_imbalance_metrics"}
+{"text": "Read the confusion matrix with TP 2, FP 4, FN 8, and TN 986.", "label": "class_imbalance_metrics"}
+{"text": "Precision equals true positives divided by predicted positives.", "label": "class_imbalance_metrics"}
+{"text": "Recall equals true positives divided by actual positive samples.", "label": "class_imbalance_metrics"}
+{"text": "F1 score computes the harmonic mean of precision and recall.", "label": "class_imbalance_metrics"}
+{"text": "Raising the classification threshold increased precision but reduced recall.", "label": "class_imbalance_metrics"}
+{"text": "PR-AUC reveals minority-class failures better than ROC-AUC under imbalance.", "label": "class_imbalance_metrics"}
+{"text": "Predicting the negative class always produced 98.8 percent accuracy and zero recall.", "label": "class_imbalance_metrics"}
+{"text": "High false negatives in the confusion matrix mean missed disease cases.", "label": "class_imbalance_metrics"}
+{"text": "False positives hurt precision when benign emails are flagged as spam.", "label": "class_imbalance_metrics"}
+{"text": "Class weights in cross-entropy penalized errors on the rare positive label.", "label": "class_imbalance_metrics"}
+{"text": "Compute recall and F1 from the four confusion matrix counts.", "label": "class_imbalance_metrics"}
+{"text": "Lowering the decision threshold caught more positives at the cost of extra alerts.", "label": "class_imbalance_metrics"}
+{"text": "Specificity tracks the true negative rate among actually negative cases.", "label": "class_imbalance_metrics"}
+{"text": "A skewed dataset makes ROC false positive rate appear deceptively tiny.", "label": "class_imbalance_metrics"}
+{"text": "Use stratified k-fold so every validation fold keeps the rare class ratio.", "label": "class_imbalance_metrics"}
+{"text": "Two false alarms and eight missed detections yield weak minority F1.", "label": "class_imbalance_metrics"}
+{"text": "Precision-recall curve plots precision against recall across thresholds.", "label": "class_imbalance_metrics"}
+{"text": "Balanced accuracy averages recall equally across majority and minority classes.", "label": "class_imbalance_metrics"}
+{"text": "Why do transformers need positional encodings if self-attention sees all tokens?", "label": "transformers_attention"}
+{"text": "Scaled dot-product attention divides QK transpose by sqrt of d_k.", "label": "transformers_attention"}
+{"text": "Self-attention is permutation-equivariant without absolute or rotary positions.", "label": "transformers_attention"}
+{"text": "Multi-head attention projects queries, keys, and values into parallel subspaces.", "label": "transformers_attention"}
+{"text": "Why does omitting sqrt(d_k) push softmax into flat vanishing-gradient regions?", "label": "transformers_attention"}
+{"text": "Causal masking prevents autoregressive decoders from peeking at future tokens.", "label": "transformers_attention"}
+{"text": "Rotary embeddings RoPE inject relative token distances into query-key dots.", "label": "transformers_attention"}
+{"text": "Softmax converts scaled attention scores into normalized attention weights.", "label": "transformers_attention"}
+{"text": "Encoder-only BERT stacks use bidirectional attention for classification tasks.", "label": "transformers_attention"}
+{"text": "Encoder-decoder models apply cross-attention from decoder queries to encoder keys.", "label": "transformers_attention"}
+{"text": "Padding masks stop attention heads from putting weight on pad tokens.", "label": "transformers_attention"}
+{"text": "Pre-norm residual blocks stabilize training of deep transformer layers.", "label": "transformers_attention"}
+{"text": "Attention weights sum to one across every source position for each query.", "label": "transformers_attention"}
+{"text": "Value vectors are averaged using the normalized attention distribution.", "label": "transformers_attention"}
+{"text": "Sinusoidal positional encodings add unique wavelength patterns per position.", "label": "transformers_attention"}
+{"text": "Head dimension equals d_model divided by the number of attention heads.", "label": "transformers_attention"}
+{"text": "Quadratic attention memory grows with the square of context sequence length.", "label": "transformers_attention"}
+{"text": "Cross-attention lets a summariser focus on relevant source encoder tokens.", "label": "transformers_attention"}
+{"text": "Decoder-only GPT models factor sequence probability left to right causally.", "label": "transformers_attention"}
+{"text": "Concatenated head outputs pass through a linear output projection layer.", "label": "transformers_attention"}
