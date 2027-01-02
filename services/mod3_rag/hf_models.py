@@ -95,16 +95,15 @@ def generate_flan_t5_answer(
 
     context_blocks = [
         str(c.get("snippet") or "").strip()
-        for c in citations[:3]
+        for c in citations[:1]
         if str(c.get("snippet") or "").strip()
     ]
     if not context_blocks:
         return None
 
     prompt = (
-        "Answer the question concisely in one or two sentences using only the facts below.\n\n"
-        + "\n".join(context_blocks)
-        + f"\n\nQuestion: {question}\nAnswer:"
+        "Using the context below, write a clear complete sentence answering the question.\n\n"
+        f"Context: {context_blocks[0]}\n\nQuestion: {question}\nAnswer:"
     )
     inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512)
     with torch.no_grad():

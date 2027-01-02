@@ -14,15 +14,15 @@
   "sample_flan_t5_answers": [
     {
       "question": "What is overfitting?",
-      "answer": "a model learns training data too closely, including noise and irrelevant patterns. (Sources: [1: machine_learning_basics.md#7-overfitting], [2: ml_concepts.md#overfitting-and-regularization], [3: metrics_formulas.csv#overfitting])"
+      "answer": "A model learns training data too closely. (Sources: [1: machine_learning_basics.md#7-overfitting], [2: ml_concepts.md#overfitting-and-regularization], [3: metrics_formulas.csv#overfitting])"
     },
     {
       "question": "What is a confusion matrix?",
-      "answer": "False Positive (TP) (Sources: [1: machine_learning_basics.md#14-confusion-matrix], [2: confusion_matrix_metrics.md#confusion-matrix], [3: confusion_matrix_metrics.md#confusion-matrix-and-classification-metrics])"
+      "answer": "A confusion matrix compares actual class labels with predicted class labels. (Sources: [1: machine_learning_basics.md#14-confusion-matrix], [2: confusion_matrix_metrics.md#confusion-matrix], [3: confusion_matrix_metrics.md#confusion-matrix-and-classification-metrics])"
     },
     {
       "question": "What is the F1 score?",
-      "answer": "harmonic mean of precision and recall (Sources: [1: machine_learning_basics.md#17-f1-score], [2: metrics_formulas.csv#f1-score])"
+      "answer": "The harmonic mean of precision and recall. (Sources: [1: machine_learning_basics.md#17-f1-score], [2: metrics_formulas.csv#f1-score], [3: confusion_matrix_metrics.md#metrics])"
     }
   ],
   "results": [

@@ -22,6 +22,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from services.mod2_transformers.checkpoint_runtime import (
+    generate_with_qgen_ckpt,
+    predict_with_classifier_ckpt,
+    summarise_with_seq2seq_ckpt,
+)
 from services.mod2_transformers.sampling import run_sampling_ablation_report
 from shared.auth_dep.jwt_guard import TokenPayload, require_learner
 from shared.contracts.mod1_schemas import HealthResponse
@@ -110,7 +115,7 @@ def _predict_concept(text: str) -> tuple[str, dict[str, float]]:
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 async def health() -> HealthResponse:
-    return HealthResponse(service="mod2_transformers", version="0.3.0")
+    return HealthResponse(service="mod2_transformers", version="0.4.0")
 
 
 @app.get("/report", tags=["transformers"])
@@ -125,13 +130,22 @@ async def classify_concept(
     payload: ClassifyRequest,
     _user: TokenPayload = Depends(require_learner),
 ) -> dict[str, Any]:
-    label, probs = _predict_concept(payload.text)
+    ckpt_out = predict_with_classifier_ckpt(payload.text)
+    if ckpt_out is not None:
+        label, probs = ckpt_out
+        mode = "pytorch_checkpoint"
+        ckpt_path = "checkpoints/mod2_classifier/encoder_classifier.pt"
+    else:
+        label, probs = _predict_concept(payload.text)
+        mode = "lightweight_local_fallback"
+        ckpt_path = None
     return {
         "predicted_label": label,
         "confidence": probs[label],
         "scores": probs,
         "architecture": "encoder_only_transformer",
-        "runtime_mode": "lightweight_local_inference",
+        "runtime_mode": mode,
+        "checkpoint": ckpt_path,
     }
 
 
@@ -141,12 +155,25 @@ async def generate_question(
     _user: TokenPayload = Depends(require_learner),
 ) -> dict[str, Any]:
     label, _probs = _predict_concept(payload.topic)
-    question = _QUESTION_TEMPLATES[label]
-    ablation = run_sampling_ablation_report(
-        [3.0, 2.2, 1.4, 0.8, 0.2, -0.4],
-        list(_CONCEPT_KEYWORDS.keys()),
-        seed=42,
+    ckpt_out = generate_with_qgen_ckpt(
+        payload.topic,
+        temperature=payload.temperature,
+        top_k=payload.top_k,
+        top_p=payload.top_p,
     )
+    if ckpt_out is not None:
+        question, ablation = ckpt_out
+        mode = "pytorch_checkpoint"
+        ckpt_path = "checkpoints/mod2_qgen/decoder_qgen.pt"
+    else:
+        question = _QUESTION_TEMPLATES[label]
+        ablation = run_sampling_ablation_report(
+            [3.0, 2.2, 1.4, 0.8, 0.2, -0.4],
+            list(_CONCEPT_KEYWORDS.keys()),
+            seed=42,
+        )
+        mode = "lightweight_local_fallback"
+        ckpt_path = None
     return {
         "topic": payload.topic,
         "predicted_concept": label,
@@ -158,6 +185,8 @@ async def generate_question(
         },
         "sampling_ablation": ablation,
         "architecture": "decoder_only_transformer_qgen",
+        "runtime_mode": mode,
+        "checkpoint": ckpt_path,
     }
 
 
@@ -166,11 +195,21 @@ async def summarise_topic(
     payload: SummariseRequest,
     _user: TokenPayload = Depends(require_learner),
 ) -> dict[str, Any]:
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", payload.text.strip()) if s.strip()]
-    chosen = sentences[: payload.max_sentences]
+    ckpt_summary = summarise_with_seq2seq_ckpt(payload.text)
+    if ckpt_summary is not None:
+        chosen_text = ckpt_summary
+        mode = "pytorch_checkpoint"
+        ckpt_path = "checkpoints/mod2_seq2seq/seq2seq_summary.pt"
+    else:
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", payload.text.strip()) if s.strip()]
+        chosen_text = " ".join(sentences[: payload.max_sentences])
+        mode = "lightweight_local_fallback"
+        ckpt_path = None
     return {
-        "summary": " ".join(chosen),
+        "summary": chosen_text,
         "input_chars": len(payload.text),
-        "summary_chars": len(" ".join(chosen)),
+        "summary_chars": len(chosen_text),
         "architecture": "encoder_decoder_transformer",
+        "runtime_mode": mode,
+        "checkpoint": ckpt_path,
     }

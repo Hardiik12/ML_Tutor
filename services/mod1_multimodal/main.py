@@ -126,7 +126,11 @@ _BASELINE_RULES: tuple[_ConceptRule, ...] = (
     _ConceptRule(
         concept="gradient_descent_learning_rate",
         keywords=("learning rate", "gradient descent", "sgd", "adam", "step size", "diverge", "oscillat"),
-        misconception_triggers=("larger learning rate always faster", "learning rate does not matter"),
+        misconception_triggers=(
+            "larger learning rate always faster",
+            "larger learning rate is always faster",
+            "learning rate does not matter",
+        ),
         misconception_message=(
             "An excessively large learning rate causes loss oscillation or divergence instead of faster convergence."
         ),
