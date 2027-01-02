@@ -113,6 +113,7 @@ def evaluate() -> dict:
                     "question": ood_q,
                     "abstained": g.abstained,
                     "citations_returned": len(g.citations),
+                    "passed": bool(g.abstained and not g.citations),
                     "reason": g.abstention_reason,
                 }
             )
@@ -137,7 +138,10 @@ def evaluate() -> dict:
         "retrieval_hit_rate": round(hits / total, 4) if total else 0.0,
         "mean_keyword_recall": round(sum(r["keyword_recall"] for r in results) / total, 4) if total else 0.0,
         "faithfulness_score": round(sum(faith_values) / len(faith_values), 4) if faith_values else None,
-        "out_of_domain_abstention_rate": round(ood_abstained / len(abstention_checks), 4),
+        "out_of_domain_abstention_rate": round(ood_abstained / len(abstention_checks), 4) if abstention_checks else 0.0,
+        "ood_checks_passed": sum(1 for c in abstention_checks if c["passed"]),
+        "ood_checks_total": len(abstention_checks),
+        "ood_checks_all_passed": bool(abstention_checks) and all(c["passed"] for c in abstention_checks),
         "abstention_checks": abstention_checks,
         "note": (
             "Evaluated offline across mixed knowledge sources (.md, .json, .csv) using hashed "

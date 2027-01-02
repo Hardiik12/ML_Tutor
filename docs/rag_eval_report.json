@@ -9,8 +9,8 @@
     ".json",
     ".md"
   ],
-  "documents_indexed": 40,
-  "chunks_indexed": 41,
+  "documents_indexed": 73,
+  "chunks_indexed": 74,
   "chunk_size": 80,
   "overlap": 20,
   "top_k": 5,
@@ -18,38 +18,46 @@
   "total_questions": 20,
   "retrieval_hits": 20,
   "retrieval_hit_rate": 1.0,
-  "mean_keyword_recall": 0.8325,
+  "mean_keyword_recall": 0.82,
   "faithfulness_score": 1.0,
   "out_of_domain_abstention_rate": 1.0,
+  "ood_checks_passed": 5,
+  "ood_checks_total": 5,
+  "ood_checks_all_passed": true,
   "abstention_checks": [
     {
       "question": "medieval sourdough baking fermentation recipe",
       "abstained": true,
       "citations_returned": 0,
+      "passed": true,
       "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
     },
     {
       "question": "fifa world cup penalty shootout rules",
       "abstained": true,
       "citations_returned": 0,
+      "passed": true,
       "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
     },
     {
       "question": "how to prune tomato plants in summer",
       "abstained": true,
       "citations_returned": 0,
+      "passed": true,
       "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
     },
     {
       "question": "classical guitar fingerpicking chord progression",
       "abstained": true,
       "citations_returned": 0,
+      "passed": true,
       "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
     },
     {
       "question": "best airline baggage allowance for europe flights",
       "abstained": true,
       "citations_returned": 0,
+      "passed": true,
       "reason": "No indexed source met the minimum relevance threshold (0.18) to support this query."
     }
   ],
@@ -64,8 +72,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#1-machine-learning",
-        "machine_learning_basics.md#2-supervised-learning",
-        "ml_concepts.md#gradient-descent-and-optimization"
+        "loss_curve_interpretation.md#healthy-learning",
+        "loss_curve_interpretation.md#unstable-learning-rate"
       ],
       "top_score": 0.5222,
       "status": "evaluated"
@@ -75,12 +83,12 @@
       "question": "What is supervised learning?",
       "retrieval_hit": true,
       "abstained": false,
-      "keyword_recall": 1.0,
+      "keyword_recall": 0.75,
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#2-supervised-learning",
-        "machine_learning_basics.md#6-regression",
-        "machine_learning_basics.md#5-classification"
+        "loss_curve_interpretation.md#healthy-learning",
+        "machine_learning_basics.md#6-regression"
       ],
       "top_score": 0.6512,
       "status": "evaluated"
@@ -94,8 +102,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#3-unsupervised-learning",
-        "machine_learning_basics.md#2-supervised-learning",
-        "ml_concepts.md#gradient-descent-and-optimization"
+        "loss_curve_interpretation.md#healthy-learning",
+        "loss_curve_interpretation.md#unstable-learning-rate"
       ],
       "top_score": 0.5669,
       "status": "evaluated"
@@ -109,8 +117,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#4-reinforcement-learning",
-        "machine_learning_basics.md#2-supervised-learning",
-        "ml_concepts.md#gradient-descent-and-optimization"
+        "loss_curve_interpretation.md#healthy-learning",
+        "loss_curve_interpretation.md#unstable-learning-rate"
       ],
       "top_score": 0.5283,
       "status": "evaluated"
@@ -153,7 +161,7 @@
       "top_sources": [
         "machine_learning_basics.md#7-overfitting",
         "ml_concepts.md#overfitting-and-regularization",
-        "metrics_formulas.csv#overfitting"
+        "regularization_l1_l2.md#why-regularization"
       ],
       "top_score": 0.375,
       "status": "evaluated"
@@ -208,7 +216,8 @@
       "keyword_recall": 1.0,
       "faithfulness_score": 1.0,
       "top_sources": [
-        "machine_learning_basics.md#11-random-forest"
+        "machine_learning_basics.md#11-random-forest",
+        "transformers_attention.md#main-architecture-families"
       ],
       "top_score": 0.5252,
       "status": "evaluated"
@@ -237,8 +246,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#13-loss-function",
-        "machine_learning_basics.md#12-gradient-descent",
-        "solved_problems.json#solved-loss-overfitting"
+        "loss_curve_interpretation.md#what-is-a-loss-curve",
+        "loss_curve_interpretation.md#loss-curve-interpretation"
       ],
       "top_score": 0.5608,
       "status": "evaluated"
@@ -252,8 +261,8 @@
       "faithfulness_score": 1.0,
       "top_sources": [
         "machine_learning_basics.md#14-confusion-matrix",
-        "ml_concepts.md#evaluation-metrics-and-class-imbalance",
-        "metrics_formulas.csv#f1-score"
+        "confusion_matrix_metrics.md#confusion-matrix",
+        "confusion_matrix_metrics.md#confusion-matrix-and-classification-metrics"
       ],
       "top_score": 0.4786,
       "status": "evaluated"
@@ -268,7 +277,7 @@
       "top_sources": [
         "machine_learning_basics.md#15-precision",
         "metrics_formulas.csv#precision",
-        "machine_learning_basics.md#17-f1-score"
+        "confusion_matrix_metrics.md#metrics"
       ],
       "top_score": 0.5819,
       "status": "evaluated"
@@ -283,7 +292,7 @@
       "top_sources": [
         "machine_learning_basics.md#16-recall",
         "metrics_formulas.csv#recall",
-        "machine_learning_basics.md#17-f1-score"
+        "confusion_matrix_metrics.md#metrics"
       ],
       "top_score": 0.6191,
       "status": "evaluated"
@@ -298,7 +307,7 @@
       "top_sources": [
         "machine_learning_basics.md#17-f1-score",
         "metrics_formulas.csv#f1-score",
-        "ml_concepts.md#evaluation-metrics-and-class-imbalance"
+        "confusion_matrix_metrics.md#metrics"
       ],
       "top_score": 0.5765,
       "status": "evaluated"
@@ -339,7 +348,7 @@
       "top_sources": [
         "machine_learning_basics.md#20-cross-validation",
         "ml_concepts.md#bias-variance-tradeoff",
-        "machine_learning_basics.md#7-overfitting"
+        "loss_curve_interpretation.md#what-is-a-loss-curve"
       ],
       "top_score": 0.6522,
       "status": "evaluated"

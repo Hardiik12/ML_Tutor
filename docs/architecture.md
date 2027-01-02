@@ -140,3 +140,52 @@ Both configurations (`config.json` for the causal baseline and `classifier_confi
 | **Encoder-decoder** | T5-style seq2seq | Topic summarisation (`30` rows, `test_ppl=614.10`, `token_f1=0.0165`) | `services/mod2_transformers/train_seq2seq_summary.py` |
 
 **Quick Viva Summary:** ML Tutor runs nine Docker services on the private `ml_tutor_internal` bridge network with only `gateway` exposed publicly. Authentication uses Argon2id + short-lived access/refresh JWTs with single-use rotation (`learner`, `faculty`, `admin`). Module 1 validates all four modalities with Pydantic v2 JSON schemas; Module 2 trains and serves encoder-only, decoder-only, and encoder-decoder Transformers; Module 3 ingests mixed formats (`.md`, `.txt`, `.json`, `.jsonl`, `.csv`, `.html`/`.htm`, optional `.pdf`) and retrieves top-5 overlapping chunks from ChromaDB/FAISS (or local 2048-dim hashed TF-IDF with `min_score=0.18`) with grounded citations and explicit abstentions (`5/5` OOD abstained); Module 4 runs offline 4-bit QLoRA fine-tuning and evaluates ≥20 held-out Q&A cases.
+
+
+## Module 3 Knowledge Base Expansion
+
+### Knowledge-base contents
+
+The knowledge base contains eight files:
+
+- `machine_learning_basics.md`
+- `metrics_formulas.csv`
+- `solved_problems.json`
+- `loss_curve_interpretation.md`
+- `confusion_matrix_metrics.md`
+- `regularization_l1_l2.md`
+- `transformers_attention.md`
+- `rag_and_peft.md`
+
+The five new Markdown notes contain original ML Tutor educational
+content dedicated under CC0-1.0. Each note records its reference
+title, URL and reference project's licence. Reference licences
+describe the referenced projects; they do not replace the CC0
+licence of the original notes.
+
+### Retrieval configuration
+
+- Backend: local hashed TF-IDF, 2048 dimensions.
+- Retrieval: top-k = 5.
+- Chunk size: 80.
+- Chunk overlap: 20.
+- Minimum relevance score: 0.18.
+- Supported corpus formats include Markdown, JSON and CSV.
+
+### Latest RAG evaluation
+
+Evaluation performed offline using 20 in-domain questions
+and five out-of-domain abstention checks.
+
+| Metric | Result |
+|---|---:|
+| Documents indexed | 73 |
+| Chunks indexed | 74 |
+| In-domain retrieval hits | 20/20 |
+| Retrieval hit rate | 1.00 |
+| Mean keyword recall | 0.82 |
+| Faithfulness score | 1.00 |
+| OOD abstention rate | 1.00 |
+| OOD checks passed | 5/5 |
+
+Report: `docs/rag_eval_report.json`.
