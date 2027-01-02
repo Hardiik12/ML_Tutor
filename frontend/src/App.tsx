@@ -367,6 +367,24 @@ function App() {
     }
   }
 
+  async function testMod1Validation() {
+    setBusy(true)
+    setApiError('')
+    setMod1Result(null)
+    try {
+      const resp = await apiFetch('/api/mod1/diagnose/text', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
+      const data = await resp.json()
+      setApiError(`Validation demo — HTTP ${resp.status}: ${JSON.stringify(data)}`)
+    } catch {
+      setApiError('Unable to run validation demo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function runRagAnswer(event: FormEvent) {
     event.preventDefault()
     setBusy(true)
@@ -550,6 +568,14 @@ function App() {
                 )}
                 <button className="login-button" type="submit" disabled={busy}>
                   {busy ? 'Diagnosing...' : `Run /diagnose/${mod1Tab}`}
+                </button>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void testMod1Validation()}
+                >
+                  Test 422 Validation
                 </button>
               </form>
 
