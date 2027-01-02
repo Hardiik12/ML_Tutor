@@ -1,8 +1,8 @@
 {
   "embedder": "sentence-transformers/all-MiniLM-L6-v2",
   "generator": "google/flan-t5-small",
-  "documents_indexed": 40,
-  "chunks_indexed": 41,
+  "documents_indexed": 73,
+  "chunks_indexed": 74,
   "min_score": 0.42,
   "ml_top1_min": 0.6498,
   "ood_top1_max": 0.183,
@@ -18,7 +18,7 @@
     },
     {
       "question": "What is a confusion matrix?",
-      "answer": "True positives, true negatives, false negatives (Sources: [1: machine_learning_basics.md#14-confusion-matrix], [2: solved_problems.json#solved-confusion-matrix], [3: metrics_formulas.csv#f1-score])"
+      "answer": "False Positive (TP) (Sources: [1: machine_learning_basics.md#14-confusion-matrix], [2: confusion_matrix_metrics.md#confusion-matrix], [3: confusion_matrix_metrics.md#confusion-matrix-and-classification-metrics])"
     },
     {
       "question": "What is the F1 score?",
@@ -57,7 +57,8 @@
       "keyword_recall": 0.75,
       "top_score": 0.6727,
       "top_sources": [
-        "machine_learning_basics.md#3-unsupervised-learning"
+        "machine_learning_basics.md#3-unsupervised-learning",
+        "loss_curve_interpretation.md#healthy-learning"
       ]
     },
     {
@@ -115,7 +116,7 @@
       "top_sources": [
         "machine_learning_basics.md#8-underfitting",
         "metrics_formulas.csv#underfitting",
-        "machine_learning_basics.md#7-overfitting"
+        "loss_curve_interpretation.md#underfitting"
       ]
     },
     {
@@ -172,7 +173,8 @@
       "top_score": 0.8249,
       "top_sources": [
         "machine_learning_basics.md#13-loss-function",
-        "machine_learning_basics.md#12-gradient-descent"
+        "loss_curve_interpretation.md#loss-curve-interpretation",
+        "loss_curve_interpretation.md#what-is-a-loss-curve"
       ]
     },
     {
@@ -182,7 +184,9 @@
       "keyword_recall": 1.0,
       "top_score": 0.8092,
       "top_sources": [
-        "machine_learning_basics.md#14-confusion-matrix"
+        "machine_learning_basics.md#14-confusion-matrix",
+        "confusion_matrix_metrics.md#confusion-matrix",
+        "confusion_matrix_metrics.md#confusion-matrix-and-classification-metrics"
       ]
     },
     {
@@ -193,7 +197,8 @@
       "top_score": 0.6498,
       "top_sources": [
         "machine_learning_basics.md#15-precision",
-        "metrics_formulas.csv#precision"
+        "metrics_formulas.csv#precision",
+        "confusion_matrix_metrics.md#worked-example"
       ]
     },
     {
@@ -204,7 +209,8 @@
       "top_score": 0.6773,
       "top_sources": [
         "metrics_formulas.csv#recall",
-        "machine_learning_basics.md#16-recall"
+        "machine_learning_basics.md#16-recall",
+        "confusion_matrix_metrics.md#metrics"
       ]
     },
     {
@@ -225,7 +231,8 @@
       "keyword_recall": 1.0,
       "top_score": 0.8382,
       "top_sources": [
-        "machine_learning_basics.md#18-feature-scaling"
+        "machine_learning_basics.md#18-feature-scaling",
+        "transformers_attention.md#self-attention"
       ]
     },
     {
