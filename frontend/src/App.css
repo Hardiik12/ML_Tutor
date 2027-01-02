@@ -1119,3 +1119,36 @@ input:focus {
 }
 .citation-item small { display: block; opacity: 0.7; margin: 0.2rem 0; }
 .mcq-item { margin-top: 0.75rem; }
+
+/* Learner activity history */
+.activity-table-wrapper {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.activity-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.activity-table th,
+.activity-table td {
+  padding: 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.activity-table th {
+  color: #aab5ff;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.activity-table td {
+  color: inherit;
+}
+
+.activity-table tr:hover {
+  background: rgba(124, 140, 255, 0.08);
+}
