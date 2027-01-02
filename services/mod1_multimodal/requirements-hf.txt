@@ -1,0 +1,5 @@
+# Optional local Hugging Face Whisper ASR for Module 1 (Python 3.11 + torch 2.2.2)
+torch==2.2.2
+numpy<2
+transformers>=4.40,<4.49
+accelerate>=0.30,<1.3

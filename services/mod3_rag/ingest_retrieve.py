@@ -450,7 +450,12 @@ class LocalJsonVectorStore(_BaseVectorStore):
         scored: list[tuple[float, DocumentChunk]] = []
         for record in records:
             chunk = DocumentChunk(**record["chunk"])
-            score = _cosine_score(query_vec, record["embedding"])
+            emb = record["embedding"]
+            if len(emb) != len(query_vec):
+                raise ValueError(
+                    f"Query embedding dim ({len(query_vec)}) does not match local index dim ({len(emb)})."
+                )
+            score = _cosine_score(query_vec, emb)
             if score >= min_score:
                 scored.append((score, chunk))
         scored.sort(key=lambda item: item[0], reverse=True)

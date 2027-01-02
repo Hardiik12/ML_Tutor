@@ -25,6 +25,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from services.mod1_multimodal.hf_audio import transcribe_audio_with_whisper
 from services.mod1_multimodal.sklearn_engine import classify_ml_concept, rank_texts_by_tfidf
 from shared.auth_dep.jwt_guard import TokenPayload, require_learner
 from shared.contracts.mod1_schemas import (
@@ -421,8 +422,14 @@ def _split_transcript_segments(
 
 def run_baseline_audio_diagnosis(payload: AudioDiagnosisRequest) -> AudioDiagnosisResult:
     provided_transcript = (payload.transcript or "").strip()
+    whisper_model_used: str | None = None
     if not provided_transcript:
-        gaps = ["ASR transcription pending: supply 'transcript' or enable the Whisper worker."]
+        whisper_out = transcribe_audio_with_whisper(payload.audio_uri)
+        if whisper_out is not None:
+            provided_transcript, whisper_model_used = whisper_out
+
+    if not provided_transcript:
+        gaps = ["ASR transcription pending: supply 'transcript' or point 'audio_uri' to a local .wav file with Whisper installed."]
         detected_concepts: list[str] = []
         misconceptions: list[str] = []
         citations: list[CitationRef] = []
@@ -471,7 +478,11 @@ def run_baseline_audio_diagnosis(payload: AudioDiagnosisRequest) -> AudioDiagnos
         transcript=provided_transcript,
         segments=segments,
         gaps=gaps,
-        summary=text_result.summary,
+        summary=(
+            f"[Transcribed via {whisper_model_used}] {text_result.summary}"
+            if whisper_model_used
+            else text_result.summary
+        ),
         detected_concepts=text_result.detected_concepts,
         misconceptions=text_result.misconceptions,
         severity=text_result.severity,

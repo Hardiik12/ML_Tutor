@@ -1,0 +1,252 @@
+{
+  "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+  "generator": "google/flan-t5-small",
+  "documents_indexed": 40,
+  "chunks_indexed": 41,
+  "min_score": 0.42,
+  "ml_top1_min": 0.6498,
+  "ood_top1_max": 0.183,
+  "total_questions": 20,
+  "retrieval_hits": 20,
+  "retrieval_hit_rate": 1.0,
+  "mean_keyword_recall": 0.8325,
+  "out_of_domain_abstention_rate": 1.0,
+  "sample_flan_t5_answers": [
+    {
+      "question": "What is overfitting?",
+      "answer": "a model learns training data too closely, including noise and irrelevant patterns. (Sources: [1: machine_learning_basics.md#7-overfitting], [2: ml_concepts.md#overfitting-and-regularization], [3: metrics_formulas.csv#overfitting])"
+    },
+    {
+      "question": "What is a confusion matrix?",
+      "answer": "True positives, true negatives, false negatives (Sources: [1: machine_learning_basics.md#14-confusion-matrix], [2: solved_problems.json#solved-confusion-matrix], [3: metrics_formulas.csv#f1-score])"
+    },
+    {
+      "question": "What is the F1 score?",
+      "answer": "harmonic mean of precision and recall (Sources: [1: machine_learning_basics.md#17-f1-score], [2: metrics_formulas.csv#f1-score])"
+    }
+  ],
+  "results": [
+    {
+      "id": 1,
+      "question": "What is machine learning?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.8403,
+      "top_sources": [
+        "machine_learning_basics.md#1-machine-learning",
+        "machine_learning_basics.md#2-supervised-learning",
+        "machine_learning_basics.md#5-classification"
+      ]
+    },
+    {
+      "id": 2,
+      "question": "What is supervised learning?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.7958,
+      "top_sources": [
+        "machine_learning_basics.md#2-supervised-learning",
+        "machine_learning_basics.md#1-machine-learning",
+        "machine_learning_basics.md#5-classification"
+      ]
+    },
+    {
+      "id": 3,
+      "question": "What is unsupervised learning?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.75,
+      "top_score": 0.6727,
+      "top_sources": [
+        "machine_learning_basics.md#3-unsupervised-learning"
+      ]
+    },
+    {
+      "id": 4,
+      "question": "What is reinforcement learning?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.767,
+      "top_sources": [
+        "machine_learning_basics.md#4-reinforcement-learning",
+        "machine_learning_basics.md#1-machine-learning",
+        "machine_learning_basics.md#12-gradient-descent"
+      ]
+    },
+    {
+      "id": 5,
+      "question": "What is classification in machine learning?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.5,
+      "top_score": 0.7873,
+      "top_sources": [
+        "machine_learning_basics.md#5-classification",
+        "machine_learning_basics.md#1-machine-learning",
+        "machine_learning_basics.md#2-supervised-learning"
+      ]
+    },
+    {
+      "id": 6,
+      "question": "What is regression?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.75,
+      "top_score": 0.8258,
+      "top_sources": [
+        "machine_learning_basics.md#6-regression"
+      ]
+    },
+    {
+      "id": 7,
+      "question": "What is overfitting?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.75,
+      "top_score": 0.7503,
+      "top_sources": [
+        "machine_learning_basics.md#7-overfitting",
+        "ml_concepts.md#overfitting-and-regularization",
+        "metrics_formulas.csv#overfitting"
+      ]
+    },
+    {
+      "id": 8,
+      "question": "What is underfitting?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.5,
+      "top_score": 0.7162,
+      "top_sources": [
+        "machine_learning_basics.md#8-underfitting",
+        "metrics_formulas.csv#underfitting",
+        "machine_learning_basics.md#7-overfitting"
+      ]
+    },
+    {
+      "id": 9,
+      "question": "What is the bias-variance tradeoff?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.75,
+      "top_score": 0.8114,
+      "top_sources": [
+        "machine_learning_basics.md#9-bias-variance-tradeoff",
+        "ml_concepts.md#bias-variance-tradeoff",
+        "solved_problems.json#solved-bias-variance"
+      ]
+    },
+    {
+      "id": 10,
+      "question": "What is a decision tree?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.7975,
+      "top_sources": [
+        "machine_learning_basics.md#10-decision-tree",
+        "machine_learning_basics.md#11-random-forest"
+      ]
+    },
+    {
+      "id": 11,
+      "question": "What is random forest?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.7784,
+      "top_sources": [
+        "machine_learning_basics.md#11-random-forest",
+        "machine_learning_basics.md#10-decision-tree"
+      ]
+    },
+    {
+      "id": 12,
+      "question": "What is gradient descent?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.8634,
+      "top_sources": [
+        "machine_learning_basics.md#12-gradient-descent",
+        "ml_concepts.md#gradient-descent-and-optimization",
+        "metrics_formulas.csv#gradient-descent-divergence"
+      ]
+    },
+    {
+      "id": 13,
+      "question": "What is a loss function?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.75,
+      "top_score": 0.8249,
+      "top_sources": [
+        "machine_learning_basics.md#13-loss-function",
+        "machine_learning_basics.md#12-gradient-descent"
+      ]
+    },
+    {
+      "id": 14,
+      "question": "What is a confusion matrix?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.8092,
+      "top_sources": [
+        "machine_learning_basics.md#14-confusion-matrix"
+      ]
+    },
+    {
+      "id": 15,
+      "question": "What is precision?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.75,
+      "top_score": 0.6498,
+      "top_sources": [
+        "machine_learning_basics.md#15-precision",
+        "metrics_formulas.csv#precision"
+      ]
+    },
+    {
+      "id": 16,
+      "question": "What is recall?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.75,
+      "top_score": 0.6773,
+      "top_sources": [
+        "metrics_formulas.csv#recall",
+        "machine_learning_basics.md#16-recall"
+      ]
+    },
+    {
+      "id": 17,
+      "question": "What is the F1 score?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.7195,
+      "top_sources": [
+        "machine_learning_basics.md#17-f1-score",
+        "metrics_formulas.csv#f1-score"
+      ]
+    },
+    {
+      "id": 18,
+      "question": "What is feature scaling?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.8382,
+      "top_sources": [
+        "machine_learning_basics.md#18-feature-scaling"
+      ]
+    },
+    {
+      "id": 19,
+      "question": "What is principal component analysis?",
+      "retrieval_hit": true,
+      "keyword_recall": 1.0,
+      "top_score": 0.8053,
+      "top_sources": [
+        "machine_learning_basics.md#19-principal-component-analysis"
+      ]
+    },
+    {
+      "id": 20,
+      "question": "What is cross-validation?",
+      "retrieval_hit": true,
+      "keyword_recall": 0.4,
+      "top_score": 0.7164,
+      "top_sources": [
+        "machine_learning_basics.md#20-cross-validation"
+      ]
+    }
+  ]
+}

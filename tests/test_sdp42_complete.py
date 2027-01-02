@@ -43,6 +43,8 @@ def _configure_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("JWT_ISSUER", TEST_ISSUER)
     monkeypatch.setenv("JWT_AUDIENCE", TEST_AUDIENCE)
     monkeypatch.setenv("RAG_BACKEND", "local")
+    monkeypatch.setenv("RAG_EMBEDDER", "hashed")
+    monkeypatch.setenv("RAG_GENERATOR", "extractive")
     monkeypatch.setenv("RAG_PERSIST_DIR", str(tmp_path / "rag_api_idx"))
     progress_store.clear()
     user_store.seed_demo_users()

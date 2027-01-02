@@ -1,0 +1,6 @@
+# Optional local Hugging Face models for Module 3 (Python 3.11 + torch 2.2.2)
+torch==2.2.2
+numpy<2
+transformers>=4.40,<4.49
+sentence-transformers>=2.7,<3.5
+accelerate>=0.30,<1.3

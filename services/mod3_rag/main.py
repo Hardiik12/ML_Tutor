@@ -21,6 +21,11 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from services.mod3_rag.hf_models import (
+    DEFAULT_HF_GEN_MODEL,
+    generate_flan_t5_answer,
+    get_hf_embedder,
+)
 from services.mod3_rag.ingest_retrieve import (
     DEFAULT_CHUNK_SIZE,
     DEFAULT_MIN_SCORE,
@@ -28,6 +33,7 @@ from services.mod3_rag.ingest_retrieve import (
     DEFAULT_TOP_K,
     chunk_documents,
     create_vector_store,
+    hashed_tfidf_embed,
     load_corpus_documents,
     resolve_backend,
 )
@@ -94,16 +100,20 @@ def _get_rag_store():
     chroma_host = os.getenv("CHROMA_HOST") or None
     chroma_port = int(os.getenv("CHROMA_PORT", "8000"))
 
+    hf_emb = get_hf_embedder()
+    embedder_fn, embedder_name = hf_emb if hf_emb is not None else (hashed_tfidf_embed, "local_hashed_tfidf_2048")
+
     # Only pass HTTP host when explicitly targeting ChromaDB over HTTP.
     use_http = chroma_host if requested_backend == "chroma" and os.getenv("RAG_USE_CHROMA_HTTP", "false").lower() == "true" else None
     backend = resolve_backend(requested_backend)
     store = create_vector_store(
         backend,
         persist_dir,
+        embedder=embedder_fn,
         http_host=use_http,
         http_port=chroma_port,
     )
-    return backend, store
+    return backend, embedder_name, store
 
 
 def _load_all_corpus_docs() -> list[tuple[str, str, str]]:
@@ -167,12 +177,13 @@ async def ingest(
             status_code=422,
             content={"error": "validation_error", "detail": "overlap must be strictly less than chunk_size."},
         )
-    backend, store = _get_rag_store()
+    backend, embedder_name, store = _get_rag_store()
     docs = _load_all_corpus_docs()
     chunks = chunk_documents(docs, chunk_size=req.chunk_size, overlap=req.overlap)
     indexed = store.index(chunks)
     return {
         "backend": backend,
+        "embedder": embedder_name,
         "documents": len(docs),
         "indexed_chunks": indexed,
         "chunk_size": req.chunk_size,
@@ -185,26 +196,30 @@ async def retrieve_documents(
     request: RetrieveRequest,
     _user: TokenPayload = Depends(require_learner),
 ) -> dict[str, Any]:
-    backend, store = _get_rag_store()
+    backend, embedder_name, store = _get_rag_store()
+    effective_min_score = request.min_score
+    if embedder_name != "local_hashed_tfidf_2048" and request.min_score == DEFAULT_MIN_SCORE:
+        effective_min_score = 0.35
     try:
         grounded = store.retrieve_grounded(
             request.question,
             top_k=request.top_k,
-            min_score=request.min_score,
+            min_score=effective_min_score,
         )
-    except FileNotFoundError:
-        # Auto-index on first query in fresh local dev environments.
+    except (FileNotFoundError, ValueError):
+        # Auto-index on first query or after switching embedding models.
         docs = _load_all_corpus_docs()
         store.index(chunk_documents(docs))
         grounded = store.retrieve_grounded(
             request.question,
             top_k=request.top_k,
-            min_score=request.min_score,
+            min_score=effective_min_score,
         )
 
     citations = [c.model_dump(mode="json") for c in grounded.citations]
     return {
         "backend": backend,
+        "embedder": embedder_name,
         "question": request.question,
         "top_k": grounded.top_k,
         "min_score": grounded.min_score,
@@ -234,6 +249,15 @@ async def answer_question(
         }
 
     citations = retrieval["citations"]
+    hf_answer = generate_flan_t5_answer(request.question, citations)
+    if hf_answer:
+        return {
+            **retrieval,
+            "answer": hf_answer,
+            "provider": "huggingface_flan_t5",
+            "generator_model": os.getenv("MOD3_GENERATOR_MODEL", DEFAULT_HF_GEN_MODEL),
+        }
+
     answer_text = _synthesize_sklearn_extractive_answer(
         request.question,
         citations,

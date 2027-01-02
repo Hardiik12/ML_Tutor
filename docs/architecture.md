@@ -13,7 +13,7 @@
 
 ### Scope Notes
 - Production-scale GPU training and large pretrained weight commits are intentionally excluded from Git.
-- Module 1 runs 100% offline using a `scikit-learn` `Pipeline` (`TfidfVectorizer` 1–2 grams + `LogisticRegression` + TF-IDF cosine similarity) in `services/mod1_multimodal/sklearn_engine.py` with worked-math Pydantic responses on all four modalities (no Gemini or external API calls).
+- Module 1 runs 100% offline using a `scikit-learn` `Pipeline` (`TfidfVectorizer` 1–2 grams + `LogisticRegression` + TF-IDF cosine similarity) in `services/mod1_multimodal/sklearn_engine.py`, plus optional local Hugging Face `openai/whisper-tiny` WAV transcription in `services/mod1_multimodal/hf_audio.py` (no external API calls).
 - Module 2 trains all three Transformer families offline on CPU (`.venv-train/`, Python 3.11 + `torch==2.2.2`) using project-original JSONL datasets (`120`/`48`/`30` rows); checkpoints stay gitignored.
 - Module 4 GPU QLoRA execution is deferred pending GPU access (`--dry-run` and 24-case eval harness are ready).
 
@@ -51,9 +51,9 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | `gateway` | `:8000` (only published port) | CORS, JSON error normalization, JWT enforcement, reverse proxy, strips spoofed `X-User-*` headers | Enforces `shared/auth_dep/jwt_guard.py` |
 | `auth` | `auth:8001` | Argon2id password verification, short-lived access + refresh JWT issuing, `/auth/refresh` rotation, `/auth/me` | Public login; refresh token for rotation; access token for `/auth/me` |
-| `mod1_multimodal` | `mod1_multimodal:8002` | Pydantic-validated diagnosis APIs for all 4 modalities (`text`, `audio`, `video`, `plot`) powered by offline `scikit-learn` (`TfidfVectorizer` + `LogisticRegression` + cosine similarity) and worked maths | `learner`, `faculty`, `admin` |
+| `mod1_multimodal` | `mod1_multimodal:8002` | Pydantic-validated diagnosis APIs for all 4 modalities powered by offline `scikit-learn` (`TfidfVectorizer` + `LogisticRegression` + cosine similarity), optional local `openai/whisper-tiny` WAV ASR (`hf_audio.py`), and worked maths | `learner`, `faculty`, `admin` |
 | `mod2_transformers` | `mod2_transformers:8003` | JWT-protected `/health`, `/report`, `/classify`, `/generate-question`, `/summarise`; offline PyTorch trainers (`train_classifier.py`, `train_decoder_qgen.py`, `train_seq2seq_summary.py`, `train_baseline.py`) | `learner`, `faculty`, `admin` |
-| `mod3_rag` | `mod3_rag:8004` | Multi-format ingestion (`.md`, `.txt`, `.json`, `.jsonl`, `.csv`, `.html`/`.htm`, optional `.pdf`), overlapping chunking, ChromaDB / FAISS / local-hashed-TF-IDF (`dim=2048`, `min_score=0.18`), top-5 retrieval, `/ingest`, `/retrieve`, `/answer` with grounded citations & abstentions | `learner`, `faculty`, `admin` |
+| `mod3_rag` | `mod3_rag:8004` | Multi-format ingestion (`.md`, `.txt`, `.json`, `.jsonl`, `.csv`, `.html`/`.htm`, optional `.pdf`), overlapping chunking, ChromaDB / FAISS / local JSON; optional local Hugging Face `sentence-transformers/all-MiniLM-L6-v2` (384-dim) + `google/flan-t5-small` (`hf_models.py`), falling back cleanly to hashed TF-IDF + `scikit-learn` extractive synthesis | `learner`, `faculty`, `admin` |
 | `mod4_finetune` | `mod4_finetune:8005` | Offline QLoRA config (`Qwen/Qwen2.5-3B-Instruct`), trainer, and 24-case held-out eval runner | `faculty`, `admin` only (`learner` gets `403`) |
 | `frontend` | `frontend:3000` | React 19 + Vite 8 + TypeScript SPA built via multi-stage Dockerfile (`frontend/server.mjs` + `/health`) | Proxied behind gateway |
 | `mongodb` | `mongodb:27017` | Persistent store for users, sessions, diagnosis history, and job metadata | Private network only (`mongo_data` volume) |
